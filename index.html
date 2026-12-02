@@ -39,9 +39,9 @@
 
       /* LIGHT THEME: remaps the slate scale. Dark stays the default (no change). */
       :root[data-theme="light"] {
-        --color-slate-950: #ffffff; /* header, sidebar, panels */
-        --color-slate-900: #f1f5f9; /* main background */
-        --color-slate-800: #e2e8f0; /* borders, badges */
+        --color-slate-950: #f8fafc; /* header, sidebar, panels */
+        --color-slate-900: #eaeff5; /* main background */
+        --color-slate-800: #dde4ed; /* borders, badges */
         --color-slate-700: #cbd5e1;
         --color-slate-600: #94a3b8;
         --color-slate-500: #64748b;
@@ -50,10 +50,10 @@
         --color-slate-200: #1e293b;
         --color-slate-100: #0f172a; /* headings */
         color-scheme: light;
-        --sb-track: #ffffff;
-        --sb-thumb: #cbd5e1;
-        --sb-thumb-hover: #94a3b8;
-        --stage-bg: #e2e8f0;
+        --sb-track: #f8fafc;
+        --sb-thumb: #94a3b8;
+        --sb-thumb-hover: #64748b;
+        --stage-bg: #dfe6ee;
         --stage-vignette: rgba(15, 23, 42, 0.1);
         --stage-glow: rgba(56, 189, 248, 0.18);
         --stage-dot: rgba(71, 85, 105, 0.18);
@@ -273,6 +273,43 @@
 
       const BANK_KEYS = ["sbi", "axis", "hdfc", "icici", "indusind", "boi"];
 
+      // Bank & Preset picker: names, plus the last few picks (recents)
+      const BANK_LABELS = {
+        sbi: "State Bank of India (SBI)",
+        axis: "Axis Bank Ltd",
+        hdfc: "HDFC Bank Ltd",
+        icici: "ICICI Bank Ltd",
+        indusind: "IndusInd Bank Ltd",
+        boi: "Bank of India",
+      };
+      const BANK_SHORT = {
+        sbi: "SBI",
+        axis: "Axis",
+        hdfc: "HDFC",
+        icici: "ICICI",
+        indusind: "IndusInd",
+        boi: "Bank of India",
+      };
+      const RECENT_PICKS_KEY = "cheque_picker_recent_v1";
+      const loadRecentPicks = () => {
+        try {
+          const r = JSON.parse(appStorage.getItem(RECENT_PICKS_KEY) || "[]");
+          return Array.isArray(r) ? r : [];
+        } catch (e) {
+          return [];
+        }
+      };
+      const saveRecentPick = (bank, id) => {
+        const pid = id || "default";
+        const next = [
+          { bank, id: pid },
+          ...loadRecentPicks().filter((r) => !(r.bank === bank && r.id === pid)),
+        ].slice(0, 5);
+        try {
+          appStorage.setItem(RECENT_PICKS_KEY, JSON.stringify(next));
+        } catch (e) {}
+      };
+
       // Multi-preset storage: one list per bank, plus the last-applied preset id
       const presetListKey = (bank) => `cheque_presets_v2_${bank}`;
       const activePresetKey = (bank) => `cheque_active_preset_${bank}`;
@@ -458,13 +495,52 @@
         indusind: [],
         boi: [],
       };
-      const getBuiltins = (bank) =>
-        (BUILTIN_PRESETS[bank] || []).map((p) => ({ ...p, builtin: true }));
+      const presetNamesKey = (bank) => `cheque_preset_names_v1_${bank}`;
+      const loadNameOverrides = (bank) => {
+        try {
+          return JSON.parse(appStorage.getItem(presetNamesKey(bank))) || {};
+        } catch {
+          return {};
+        }
+      };
+      const saveNameOverrides = (bank, map) =>
+        appStorage.setItem(presetNamesKey(bank), JSON.stringify(map));
+
+      const getBuiltins = (bank) => {
+        const names = loadNameOverrides(bank);
+        return (BUILTIN_PRESETS[bank] || []).map((p) => ({
+          ...p,
+          name: names[p.id] || p.name,
+          builtin: true,
+        }));
+      };
+      const getDefaultLabel = (bank) =>
+        loadNameOverrides(bank).default ||
+        DEFAULT_PRESETS[bank].defaultLabel ||
+        "Factory default";
       // Built-ins first, then the user's own saved presets
       const loadAllPresets = (bank) => [
         ...getBuiltins(bank),
         ...loadPresets(bank),
       ];
+
+      // Multiplies each field's "requested size" by `factor` (0.92 = 8% smaller).
+      // Only these five values change; positions, gaps, limits and fonts are left alone.
+      const scaleFontSizes = (fields, factor) => {
+        const out = JSON.parse(JSON.stringify(fields));
+        const scale = (obj, key, decimals) => {
+          const v = Number(obj?.[key]);
+          if (obj && obj[key] !== undefined && v > 0) {
+            obj[key] = Number((v * factor).toFixed(decimals));
+          }
+        };
+        scale(out.acPayee, "fontSize", 3);
+        scale(out.payee, "textHeight", 3);
+        scale(out.amountWords, "textHeight", 3);
+        scale(out.amountNumeric, "heightRatio", 4);
+        scale(out.date, "heightRatio", 4);
+        return out;
+      };
 
       // Master Application Configs
       const DEFAULT_ZOOM_FACTOR = 1.4;
@@ -952,6 +1028,45 @@
         },
       };
 
+      // Shipped presets: reduce the five font-size values to 85% for more margin for error.
+      // Runs once at load, in memory only. Nothing else in a preset changes.
+      const SHIPPED_FONT_PERCENT = 85;
+      const shrinkShipped = (f) => {
+        const s = scaleFontSizes(f, SHIPPED_FONT_PERCENT / 100);
+        s.all = { ...s.all, fontScale: SHIPPED_FONT_PERCENT };
+        return s;
+      };
+      Object.values(DEFAULT_PRESETS).forEach((p) => {
+        p.fields = shrinkShipped(p.fields);
+      });
+      Object.values(BUILTIN_PRESETS).forEach((list) =>
+        list.forEach((p) => {
+          p.fields = shrinkShipped(p.fields);
+        }),
+      );
+
+      // One-time: bring user-saved presets down to the same 85% as shipped ones.
+      // Only the five size values change. Presets already set below 100 are skipped.
+      // The flag stops this from ever running twice.
+      const FONT_MIGRATION_KEY = "cheque_font_migration_v1";
+      try {
+        if (!appStorage.getItem(FONT_MIGRATION_KEY)) {
+          BANK_KEYS.forEach((bank) => {
+            const list = loadPresets(bank);
+            if (!list.length) return;
+            const next = list.map((p) => {
+              const cur = Number(p.fields?.all?.fontScale) || 100;
+              if (cur !== 100) return p;
+              const s = scaleFontSizes(p.fields, SHIPPED_FONT_PERCENT / 100);
+              s.all = { ...s.all, fontScale: SHIPPED_FONT_PERCENT };
+              return { ...p, fields: s };
+            });
+            savePresetList(bank, next);
+          });
+          appStorage.setItem(FONT_MIGRATION_KEY, "1");
+        }
+      } catch (e) {}
+
       // Default state of cheque fields (on/off)
       const DEFAULT_FIELDS_ON = {
         payee: true,
@@ -1098,6 +1213,7 @@
               <button
                 type="button"
                 disabled={disabled || value <= min}
+                tabIndex={-1}
                 onClick={() => onChange(Math.max(min, value - 1))}
                 className="w-8 h-8 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center text-slate-300 transition-colors disabled:opacity-30 disabled:cursor-not-allowed select-none cursor-pointer"
               >
@@ -1109,6 +1225,7 @@
                 max={max}
                 step="1"
                 value={value}
+                tabIndex={-1}
                 onChange={(e) => onChange(parseInt(e.target.value, 10))}
                 disabled={disabled}
                 className="flex-1 h-1.5 bg-slate-950 border border-slate-900 rounded-lg appearance-none cursor-pointer accent-blue-500 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1116,6 +1233,7 @@
               <button
                 type="button"
                 disabled={disabled || value >= max}
+                tabIndex={-1}
                 onClick={() => onChange(Math.min(max, value + 1))}
                 className="w-8 h-8 bg-slate-950 hover:bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center text-slate-300 transition-colors disabled:opacity-30 disabled:cursor-not-allowed select-none cursor-pointer"
               >
@@ -2170,6 +2288,7 @@
             aria-label={label}
             title={on ? `Turn ${label} off` : `Turn ${label} on`}
             disabled={disabled}
+            tabIndex={-1}
             onClick={() => onChange(!on)}
             className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               on ? "bg-emerald-500" : "bg-slate-700"
@@ -2354,6 +2473,11 @@
 
         // In-app print panel (desktop): choose the printer, then print silently
         const [showPrintPanel, setShowPrintPanel] = useState(false);
+        const [pickerOpen, setPickerOpen] = useState(false); // Bank & Preset picker on the stage
+        const [pickerQuery, setPickerQuery] = useState("");
+        const pickerRef = React.useRef(null);
+        const pickerListRef = React.useRef(null);
+        const [pickerIndex, setPickerIndex] = useState(0); // highlighted row
         const [printers, setPrinters] = useState([]);
         const [selectedPrinter, setSelectedPrinter] = useState("");
         const [printerNote, setPrinterNote] = useState("");
@@ -2931,6 +3055,111 @@
           );
         };
 
+        // Picks a bank and preset in one go (id null = that bank's factory default)
+        const pickBankPreset = (bank, id) => {
+          const list = bank === selectedBank ? presets : loadAllPresets(bank);
+          if (bank !== selectedBank) {
+            setSelectedBank(bank);
+            setPresets(list);
+          }
+          applyPreset(id, bank, list);
+          saveRecentPick(bank, id);
+          setPickerOpen(false);
+          setPickerQuery("");
+        };
+
+        // Close the picker on an outside click or Escape
+        useEffect(() => {
+          if (!pickerOpen) return;
+          const close = () => {
+            setPickerOpen(false);
+            setPickerQuery("");
+          };
+          const onDown = (e) => {
+            if (pickerRef.current && !pickerRef.current.contains(e.target))
+              close();
+          };
+          const onKey = (e) => {
+            if (e.key === "Escape") close();
+          };
+          document.addEventListener("mousedown", onDown);
+          document.addEventListener("keydown", onKey);
+          return () => {
+            document.removeEventListener("mousedown", onDown);
+            document.removeEventListener("keydown", onKey);
+          };
+        }, [pickerOpen]);
+
+        // Picker data: only computed while the panel is open
+        const pickerTerms = pickerQuery.toLowerCase().split(/\s+/).filter(Boolean);
+        const pickerMatch = (bank, label) => {
+          const hay = `${BANK_LABELS[bank]} ${BANK_SHORT[bank]} ${label}`.toLowerCase();
+          return pickerTerms.every((t) => hay.includes(t));
+        };
+        const pickerGroups = pickerOpen
+          ? BANK_KEYS.map((bank) => {
+              const own = bank === selectedBank ? presets : loadAllPresets(bank);
+              const items = [
+                { id: null, label: getDefaultLabel(bank) },
+                ...own.map((p) => ({ id: p.id, label: p.name, builtin: !!p.builtin })),
+              ].filter((i) => pickerMatch(bank, i.label));
+              return { bank, items };
+            }).filter((g) => g.items.length)
+          : [];
+        const pickerRecents = pickerOpen
+          ? loadRecentPicks()
+              .map((r) => {
+                const id = r.id === "default" ? null : r.id;
+                const label = id
+                  ? loadAllPresets(r.bank).find((p) => p.id === id)?.name
+                  : getDefaultLabel(r.bank);
+                return label ? { bank: r.bank, id, label } : null;
+              })
+              .filter((r) => r && pickerMatch(r.bank, r.label))
+          : [];
+        const pickerCurrentLabel = activePresetId
+          ? activePreset?.name || getDefaultLabel(selectedBank)
+          : getDefaultLabel(selectedBank);
+
+        // Keyboard navigation: recents (max 2, only with an empty search), then all rows
+        const pickerRecentsShown = pickerTerms.length ? [] : pickerRecents.slice(0, 2);
+        let pickerCounter = pickerRecentsShown.length;
+        const pickerGroupsIdx = pickerGroups.map((g) => ({
+          ...g,
+          items: g.items.map((it) => ({ ...it, idx: pickerCounter++ })),
+        }));
+        const pickerFlat = [
+          ...pickerRecentsShown.map((r) => ({ bank: r.bank, id: r.id })),
+          ...pickerGroupsIdx.flatMap((g) =>
+            g.items.map((it) => ({ bank: g.bank, id: it.id })),
+          ),
+        ];
+
+        // Highlight always restarts on the first row
+        useEffect(() => {
+          setPickerIndex(0);
+        }, [pickerOpen, pickerQuery]);
+
+        const onPickerKeyDown = (e) => {
+          const n = pickerFlat.length;
+          if (!n) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const next =
+              e.key === "ArrowDown"
+                ? (pickerIndex + 1) % n
+                : (pickerIndex - 1 + n) % n;
+            setPickerIndex(next);
+            pickerListRef.current
+              ?.querySelector(`[data-pidx="${next}"]`)
+              ?.scrollIntoView({ block: "nearest" });
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            const sel = pickerFlat[Math.min(pickerIndex, n - 1)];
+            if (sel) pickBankPreset(sel.bank, sel.id);
+          }
+        };
+
         const handleBankChange = (bankKey) => {
           setSelectedBank(bankKey);
           const list = loadAllPresets(bankKey);
@@ -3018,11 +3247,24 @@
         const renamePreset = (id, name) => {
           const clean = (name || "").trim();
           if (!clean) return;
+          const target = presets.find((p) => p.id === id);
+          if (target?.builtin) {
+            const map = loadNameOverrides(selectedBank);
+            map[id] = clean;
+            saveNameOverrides(selectedBank, map);
+          }
           persistPresets(
-            presets.map((p) =>
-              p.id === id && !p.builtin ? { ...p, name: clean } : p,
-            ),
+            presets.map((p) => (p.id === id ? { ...p, name: clean } : p)),
           );
+        };
+
+        const renameDefault = (name) => {
+          const clean = (name || "").trim();
+          if (!clean) return;
+          const map = loadNameOverrides(selectedBank);
+          map.default = clean;
+          saveNameOverrides(selectedBank, map);
+          setPresets([...presets]); // refresh the labels
         };
 
         const deletePreset = (id) => {
@@ -3036,6 +3278,39 @@
           const list = presets.filter((p) => p.id !== id);
           persistPresets(list);
           if (id === activePresetId) applyPreset(null, selectedBank, list);
+        };
+
+        // "All Components" font and bold: applies to these four fields (A/C Payee is left alone)
+        const ALL_STYLE_FIELDS = ["payee", "amountWords", "amountNumeric", "date"];
+        const setAllStyle = (property, value) => {
+          const next = { ...fields };
+          ALL_STYLE_FIELDS.forEach((k) => {
+            if (next[k]) next[k] = { ...next[k], [property]: value };
+          });
+          setFields(next);
+        };
+        // Returns the value they all share, or "mixed"
+        const sharedStyle = (property, fallback) => {
+          const vals = ALL_STYLE_FIELDS.filter((k) => fields[k]).map(
+            (k) => fields[k][property] || fallback,
+          );
+          return vals.every((v) => v === vals[0]) ? vals[0] : "mixed";
+        };
+        const boldState =
+          activeFieldKey === "all"
+            ? sharedStyle("fontWeight", "normal")
+            : fields[activeFieldKey]?.fontWeight === "bold"
+              ? "bold"
+              : "normal";
+
+        // Overall text size as a % (100 = the preset's sizes). Scales every field live.
+        const setFontScale = (value) => {
+          const next = parseFloat(value);
+          if (!(next >= 10 && next <= 100)) return; // ignore half-typed numbers
+          const prev = Number(fields.all?.fontScale) || 100;
+          if (next === prev) return;
+          const scaled = scaleFontSizes(fields, next / prev);
+          setFields({ ...scaled, all: { ...scaled.all, fontScale: next } });
         };
 
         // Reset layout calibrations to hardware factory values
@@ -3131,7 +3406,7 @@
             "Preset Used":
               (activePreset
                 ? activePreset.name
-                : DEFAULT_PRESETS[selectedBank].defaultLabel || "Default") +
+                : getDefaultLabel(selectedBank)) +
               (presetEdited ? " (modified)" : ""),
           };
 
@@ -3214,7 +3489,126 @@
           return () => window.removeEventListener("keydown", onKeyDown);
         }, [isDashboardLocked, showVerifyToast, showPrintPanel]);
 
-        // Logs a printed cheque: history, encryption, payee memory, field reset
+        // Keyboard form flow: Payee > Amount > Date (skips fields that are switched off)
+        const focusKb = (name) => {
+          const el = document.querySelector(`[data-kb="${name}"]`);
+          if (!el || el.disabled) return false;
+          el.focus();
+          if (el.type === "text") el.select();
+          return true;
+        };
+        const advanceFrom = (name) => {
+          const order = ["payee", "amount", "date"];
+          for (let i = order.indexOf(name) + 1; i < order.length; i++) {
+            if (focusKb(order[i])) return;
+          }
+        };
+
+        // Verify toast: Y = log, N = discard, R = re-spool (never while typing)
+        const verifyKeyRef = React.useRef(null);
+        verifyKeyRef.current = (key) => {
+          if (key === "y") confirmPrintSuccess();
+          else if (key === "n") discardFailedPrint();
+          else if (key === "r") printSheet();
+        };
+        useEffect(() => {
+          if (!showVerifyToast || !pendingLogEntry) return;
+          const onKey = (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+            const t = e.target;
+            if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+            const k = e.key.toLowerCase();
+            if (k !== "y" && k !== "n" && k !== "r") return;
+            e.preventDefault();
+            verifyKeyRef.current(k);
+          };
+          window.addEventListener("keydown", onKey);
+          return () => window.removeEventListener("keydown", onKey);
+        }, [showVerifyToast, pendingLogEntry]);
+
+        // Print panel: once the printer list is in and one is selected, focus Print so Enter prints
+        useEffect(() => {
+          if (!showPrintPanel || !selectedPrinter) return;
+          document.querySelector("[data-print-confirm]")?.focus();
+        }, [showPrintPanel, printers]);
+
+        // "?" toggles the shortcut cheat-sheet (never while typing or while a modal is open)
+        const [showShortcuts, setShowShortcuts] = useState(false);
+        useEffect(() => {
+          const onKey = (e) => {
+            if (e.key === "Escape" && showShortcuts) {
+              setShowShortcuts(false);
+              return;
+            }
+            if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+            const t = e.target;
+            if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+            if (
+              isDashboardLocked ||
+              showVerifyToast ||
+              showPrintPanel ||
+              showPayeeManager ||
+              showPresetManager ||
+              showLogViewer ||
+              pickerOpen
+            )
+              return;
+            e.preventDefault();
+            setShowShortcuts((s) => !s);
+          };
+          window.addEventListener("keydown", onKey);
+          return () => window.removeEventListener("keydown", onKey);
+        }, [
+          showShortcuts,
+          isDashboardLocked,
+          showVerifyToast,
+          showPrintPanel,
+          showPayeeManager,
+          showPresetManager,
+          showLogViewer,
+          pickerOpen,
+        ]);
+
+        // Ctrl+1 Payee, Ctrl+2 Amount, Ctrl+3 Date, Ctrl+4 A/C Payee switch
+        const kbActionRef = React.useRef(null);
+        kbActionRef.current = (code) => {
+          if (code === "Digit1") focusKb("payee");
+          else if (code === "Digit2") focusKb("amount");
+          else if (code === "Digit3") focusKb("date");
+          else if (code === "Digit4") setFieldEnabled("acPayee", !acPayeeOn);
+          else if (code === "KeyS") {
+            // Saves only a user preset that has edits. Otherwise silent (no toast).
+            if (activePresetId && !activePreset?.builtin && presetEdited)
+              updateActivePreset();
+          } else if (code === "KeyK") {
+            setPickerQuery("");
+            setNamingOpen(false);
+            setPickerOpen(true);
+          }
+        };
+        const kbBlocked =
+          isDashboardLocked ||
+          showVerifyToast ||
+          showPrintPanel ||
+          showPayeeManager ||
+          showPresetManager ||
+          showLogViewer ||
+          showShortcuts ||
+          pickerOpen;
+        useEffect(() => {
+          const onKeyDown = (e) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+            if (!["Digit1", "Digit2", "Digit3", "Digit4", "KeyK", "KeyS"].includes(e.code)) return;
+            if (kbBlocked) return;
+            e.preventDefault();
+            if (e.repeat) return;
+            kbActionRef.current(e.code);
+          };
+          window.addEventListener("keydown", onKeyDown);
+          return () => window.removeEventListener("keydown", onKeyDown);
+        }, [kbBlocked]);
+
+        // Logs a printed cheque: history, encryption, payee memory, field reset  
         const commitPrintLog = (entry) => {
           if (!entry || !encryptionKey) return;
 
@@ -3864,7 +4258,7 @@
                   <button
                     type="button"
                     onClick={onClose}
-                    className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer"
+                    className="text-slate-400 hover:text-slate-100 text-lg leading-none cursor-pointer"
                     title="Close"
                   >
                     ×
@@ -3976,7 +4370,7 @@
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-2 text-slate-400 hover:text-white text-lg leading-none cursor-pointer"
+                    className="px-2 text-slate-400 hover:text-slate-100 text-lg leading-none cursor-pointer"
                     aria-label="Close"
                   >
                     ✕
@@ -4100,6 +4494,7 @@
           activeId,
           onApply,
           onRename,
+          onRenameDefault,
           onDelete,
           onClose,
         }) {
@@ -4124,7 +4519,7 @@
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-2 text-slate-400 hover:text-white text-lg leading-none cursor-pointer"
+                    className="px-2 text-slate-400 hover:text-slate-100 text-lg leading-none cursor-pointer"
                     aria-label="Close"
                   >
                     ✕
@@ -4133,10 +4528,16 @@
 
                 <div className="space-y-1.5 max-h-[50vh] overflow-y-auto custom-sidebar-scroll">
                   <div className="flex items-center gap-2 p-2 rounded-lg border border-slate-800 bg-slate-900">
-                    <span className="flex-1 text-sm text-slate-400">
-                      {DEFAULT_PRESETS[selectedBank].defaultLabel ||
-                        "Factory default"}
-                    </span>
+                    <input
+                      defaultValue={getDefaultLabel(selectedBank)}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (v && v !== getDefaultLabel(selectedBank)) onRenameDefault(v);
+                        else e.target.value = getDefaultLabel(selectedBank);
+                      }}
+                      onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
+                      className="flex-1 min-w-0 bg-transparent border border-transparent hover:border-slate-700 focus:border-blue-500 rounded-md px-2 py-1 text-sm text-slate-100 focus:outline-none"
+                    />
                     <button
                       type="button"
                       onClick={() => onApply(null)}
@@ -4163,7 +4564,6 @@
                     >
                       <input
                         defaultValue={p.name}
-                        readOnly={p.builtin}
                         onBlur={(e) => {
                           if (
                             e.target.value.trim() &&
@@ -4220,6 +4620,7 @@
                     setShowPresetManager(false);
                   }}
                   onRename={renamePreset}
+                  onRenameDefault={renameDefault}
                   onDelete={deletePreset}
                   onClose={() => setShowPresetManager(false)}
                 />
@@ -4243,6 +4644,56 @@
                   onClose={() => setShowPayeeManager(false)}
                 />
               )}
+              {/* KEYBOARD SHORTCUTS CHEAT-SHEET */}
+              {showShortcuts && (
+                <div
+                  className="fixed inset-0 z-[96] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm no-print select-none animate-fade-in"
+                  onClick={() => setShowShortcuts(false)}
+                >
+                  <div
+                    className="w-[28rem] max-w-[92vw] bg-slate-950 border border-slate-700 rounded-2xl p-5 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="text-base font-bold text-slate-100 tracking-tight">
+                        Keyboard shortcuts
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowShortcuts(false)}
+                        className="px-2 text-slate-400 hover:text-slate-100 text-lg leading-none cursor-pointer"
+                        aria-label="Close"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="space-y-1.5">
+                      {[
+                        ["Ctrl+K", "Bank & preset picker"],
+                        ["Ctrl+1 / 2 / 3", "Payee / Amount / Date"],
+                        ["Ctrl+4", "A/C Payee on / off"],
+                        ["Enter", "Next field (Payee → Amount → Date)"],
+                        ["Ctrl+S", "Update the active preset"],
+                        ["Ctrl+P", "Print (then Enter to confirm)"],
+                        ["Y / N / R", "After printing: log / discard / retry"],
+                        ["↑ ↓ Enter Esc", "In the picker: move / pick / close"],
+                        ["?", "Show or hide this list"],
+                      ].map(([keys, what]) => (
+                        <div
+                          key={keys}
+                          className="flex items-center justify-between gap-4 text-xs"
+                        >
+                          <span className="text-slate-300">{what}</span>
+                          <span className="shrink-0 font-mono text-[11px] text-slate-200 bg-slate-900 border border-slate-700 rounded-md px-2 py-0.5">
+                            {keys}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* PRINT PANEL: choose the printer, then print silently */}
               {showPrintPanel && (
                 <div
@@ -4358,6 +4809,7 @@
                         <button
                           type="button"
                           autoFocus
+                          data-print-confirm
                           onClick={confirmPrint}
                           disabled={!selectedPrinter}
                           className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed font-bold px-5 py-2 rounded-lg text-sm text-white cursor-pointer"
@@ -4438,7 +4890,7 @@
                         className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-md text-center flex items-center justify-center gap-1.5 cursor-pointer hover:shadow-emerald-900/20 active:scale-98"
                       >
                         <i data-lucide="check-square" className="w-4 h-4"></i>
-                        <span>Yes, Log Entry</span>
+                        <span>Yes, Log Entry <span className="opacity-60 font-mono text-xs">· Y</span></span>
                       </button>
 
                       {/* Hardware Error Action Discard */}
@@ -4450,7 +4902,7 @@
                           data-lucide="x-square"
                           className="w-4 h-4 text-red-400"
                         ></i>
-                        <span>No, Discard Log</span>
+                        <span>No, Discard Log <span className="opacity-60 font-mono text-xs">· N</span></span>
                       </button>
                     </div>
 
@@ -4465,7 +4917,7 @@
                           className="w-3.5 h-3.5 transition-transform group-hover/spool:rotate-45"
                         ></i>
                         <span className="underline decoration-blue-500/40 group-hover/spool:decoration-blue-400">
-                          Retry Cheque Print
+                          Retry Cheque Print (R)
                         </span>
                       </button>
                     </div>
@@ -4563,122 +5015,7 @@
                 <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-[calc(91.6vh)]">
                   {/* LEFT PANEL: INPUT DATA & ALIGNMENT CONFIGURATORS */}
                   <div className="w-full lg:w-80 xl:w-96 bg-slate-950 p-5 overflow-y-auto custom-sidebar-scroll border-r border-slate-800 flex flex-col gap-5 shrink-0 h-full transition-all relative">
-                    {/* Section: Core Preset Selectors */}
-                    <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
-                      <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                        Select Bank Blueprint
-                      </label>
-                      <select
-                        value={selectedBank}
-                        onChange={(e) => handleBankChange(e.target.value)}
-                        disabled={showVerifyToast}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-                      >
-                        <option value="sbi">State Bank of India (SBI)</option>
-                        <option value="axis">Axis Bank Ltd</option>
-                        <option value="hdfc">HDFC Bank Ltd</option>
-                        <option value="icici">ICICI Bank Ltd</option>
-                        <option value="indusind">IndusInd Bank Ltd</option>
-                        <option value="boi">Bank of India</option>
-                      </select>
-                      <div className="pt-3 border-t border-slate-800 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                            Saved Presets
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setShowPresetManager(true)}
-                            className="text-[11px] text-emerald-400 hover:text-emerald-300 cursor-pointer"
-                          >
-                            Manage
-                          </button>
-                          {presetEdited && (
-                            <span className="ml-auto shrink-0 text-[10px] text-amber-400">
-                              • Edited
-                            </span>
-                          )}
-                        </div>
 
-                        <select
-                          value={activePresetId || "default"}
-                          onChange={(e) =>
-                            applyPreset(
-                              e.target.value === "default"
-                                ? null
-                                : e.target.value,
-                            )
-                          }
-                          disabled={showVerifyToast}
-                          className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-                        >
-                          <option value="default">
-                            {DEFAULT_PRESETS[selectedBank].defaultLabel ||
-                              "Factory default"}
-                          </option>
-                          {presets.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.builtin ? `${p.name} (built-in)` : p.name}
-                            </option>
-                          ))}
-                        </select>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={updateActivePreset}
-                            disabled={
-                              showVerifyToast ||
-                              !activePresetId ||
-                              activePreset?.builtin ||
-                              !presetEdited
-                            }
-                            className="bg-blue-600 hover:bg-blue-500 text-white text-xs py-2 rounded-lg font-medium transition disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            Update preset
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setNamingOpen(true)}
-                            disabled={showVerifyToast}
-                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-lg font-medium transition border border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            Save as new
-                          </button>
-                        </div>
-
-                        {namingOpen && (
-                          <div className="flex gap-2">
-                            <input
-                              autoFocus
-                              value={newPresetName}
-                              onChange={(e) => setNewPresetName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  saveAsNewPreset(newPresetName);
-                                  setNewPresetName("");
-                                  setNamingOpen(false);
-                                }
-                                if (e.key === "Escape") setNamingOpen(false);
-                              }}
-                              placeholder="e.g. Current A/c - leaf type A"
-                              className="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                saveAsNewPreset(newPresetName);
-                                setNewPresetName("");
-                                setNamingOpen(false);
-                              }}
-                              className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 rounded-lg font-medium"
-                            >
-                              Save
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
 
                     {/* Section: Transaction Ledger Elements */}
                     <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-4">
@@ -4729,6 +5066,7 @@
                             {window.desktop && (
                               <button
                                 type="button"
+                                tabIndex={-1}
                                 onClick={() => setShowPayeeManager(true)}
                                 disabled={showVerifyToast}
                                 className="text-[11px] text-emerald-400 hover:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
@@ -4762,6 +5100,19 @@
                               setShowSuggestions(false);
                               return;
                             }
+                            if (
+                              e.key === "Enter" &&
+                              !(
+                                payeeMatches.length > 0 &&
+                                !payeeIsExact &&
+                                activeSuggestion >= 0
+                              )
+                            ) {
+                              e.preventDefault();
+                              setShowSuggestions(false);
+                              advanceFrom("payee");
+                              return;
+                            }
                             if (payeeMatches.length === 0 || payeeIsExact)
                               return;
                             if (e.key === "ArrowDown") {
@@ -4781,6 +5132,7 @@
                               setShowSuggestions(false);
                             }
                           }}
+                          data-kb="payee"
                           disabled={showVerifyToast || !fieldsOn.payee}
                           className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
                         />
@@ -4852,6 +5204,13 @@
                           ref={amountInputRef}
                           type="text"
                           value={formatAmountInput(amount)}
+                          data-kb="amount"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              advanceFrom("amount");
+                            }
+                          }}
                           onChange={handleAmountNumericalChange}
                           inputMode="decimal"
                           disabled={showVerifyToast || !fieldsOn.amountNumeric}
@@ -4887,6 +5246,7 @@
                           <input
                             type="date"
                             value={chequeDate}
+                            data-kb="date"
                             onChange={(e) => setChequeDate(e.target.value)}
                             disabled={showVerifyToast || !fieldsOn.date}
                             className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 pr-10 text-sm text-slate-200 focus:outline-none focus:border-blue-500 font-mono"
@@ -5056,20 +5416,26 @@
                         <select
                           value={
                             activeFieldKey === "all"
-                              ? "Microsoft Himalaya"
+                              ? sharedStyle("fontFamily", "Arial")
                               : fields[activeFieldKey]?.fontFamily || "Arial"
                           }
                           onChange={(e) =>
-                            activeFieldKey !== "all" &&
-                            updateFieldProperty(
-                              activeFieldKey,
-                              "fontFamily",
-                              e.target.value,
-                            )
+                            activeFieldKey === "all"
+                              ? setAllStyle("fontFamily", e.target.value)
+                              : updateFieldProperty(
+                                  activeFieldKey,
+                                  "fontFamily",
+                                  e.target.value,
+                                )
                           }
-                          disabled={activeFieldKey === "all"}
-                          className={`w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs focus:outline-none ${activeFieldKey === "all" ? "text-slate-600 cursor-not-allowed" : "text-slate-200"}`}
+                          className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs focus:outline-none text-slate-200"
                         >
+                          {activeFieldKey === "all" &&
+                            sharedStyle("fontFamily", "Arial") === "mixed" && (
+                              <option value="mixed" disabled>
+                                Mixed
+                              </option>
+                            )}
                           {/* Sans-Serif Group: Best for Payee Names and Numeric Fields */}
                           <optgroup label="Standard Sans-Serif (Modern)">
                             <option value="Microsoft Himalaya">
@@ -5121,53 +5487,67 @@
                       <div className="pt-1">
                         <button
                           type="button"
-                          disabled={activeFieldKey === "all"}
                           onClick={() => {
-                            if (activeFieldKey !== "all") {
-                              const isBold =
-                                fields[activeFieldKey]?.fontWeight === "bold";
-                              updateFieldProperty(
-                                activeFieldKey,
+                            if (activeFieldKey === "all") {
+                              setAllStyle(
                                 "fontWeight",
-                                isBold ? "normal" : "bold",
+                                boldState === "bold" ? "normal" : "bold",
                               );
+                              return;
                             }
+                            updateFieldProperty(
+                              activeFieldKey,
+                              "fontWeight",
+                              boldState === "bold" ? "normal" : "bold",
+                            );
                           }}
-                          className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-xs font-medium transition-all select-none cursor-pointer duration-200
-        ${
-          activeFieldKey === "all"
-            ? "bg-slate-950/40 border-slate-900 text-slate-600 cursor-not-allowed opacity-40"
-            : fields[activeFieldKey]?.fontWeight === "bold"
-              ? "bg-emerald-950/30 border-emerald-500/50 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
-              : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-slate-100"
-        }
-      `}
+                          className={`w-full flex items-center justify-between p-2.5 rounded-lg border text-xs font-medium transition-all select-none cursor-pointer duration-200 ${
+                            boldState === "bold"
+                              ? "bg-emerald-950/30 border-emerald-500/50 text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.15)]"
+                              : boldState === "mixed"
+                                ? "bg-amber-950/20 border-amber-500/40 text-amber-400"
+                                : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-slate-100"
+                          }`}
                         >
                           <div className="flex items-center gap-2">
                             <i
                               data-lucide="bold"
-                              className={`w-3.5 h-3.5 transition-transform ${fields[activeFieldKey]?.fontWeight === "bold" ? "scale-110" : ""}`}
+                              className={`w-3.5 h-3.5 transition-transform ${boldState === "bold" ? "scale-110" : ""}`}
                             ></i>
                             <span>Bold</span>
                           </div>
-
-                          {/* Visual State Indicator Badge */}
-                          {activeFieldKey !== "all" && (
-                            <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono tracking-wider font-bold transition-colors
-          ${
-            fields[activeFieldKey]?.fontWeight === "bold"
-              ? "bg-emerald-500/20 text-emerald-400 animate-pulse"
-              : "bg-slate-900 text-slate-500"
-          }`}
-                            >
-                              {fields[activeFieldKey]?.fontWeight === "bold"
-                                ? "ON"
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono tracking-wider font-bold transition-colors ${
+                              boldState === "bold"
+                                ? "bg-emerald-500/20 text-emerald-400 animate-pulse"
+                                : boldState === "mixed"
+                                  ? "bg-amber-500/20 text-amber-400"
+                                  : "bg-slate-900 text-slate-500"
+                            }`}
+                          >
+                            {boldState === "bold"
+                              ? "ON"
+                              : boldState === "mixed"
+                                ? "MIXED"
                                 : "OFF"}
-                            </span>
-                          )}
+                          </span>
                         </button>
                       </div>
+
+                        {activeFieldKey === "all" && (
+                          <div className="col-span-2">
+                            <LabeledNumber
+                              label="Overall text size (%)"
+                              tall={false}
+                              step="1"
+                              min="10"
+                              max="100"
+                              value={fields.all?.fontScale ?? 100}
+                              onChange={(e) => setFontScale(e.target.value)}
+                              disabled={showVerifyToast}
+                            />
+                          </div>
+                        )}
 
                       {/* Basics: the settings used most often */}
                       <div className="grid grid-cols-2 gap-3 pt-2 select-none">
@@ -5565,15 +5945,8 @@
                     <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none">
                       <div className="flex items-center gap-2 bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1.5 text-[11px] tracking-wide text-slate-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80"></span>
-                        <span className="font-medium text-slate-200">
-                          {DEFAULT_PRESETS[selectedBank].name.replace(
-                            /\s*\(.*\)\s*$/,
-                            "",
-                          )}
-                        </span>
                         {fields.cheque && (
                           <React.Fragment>
-                            <span className="text-slate-600">·</span>
                             <span className="font-mono text-slate-400">
                               {fields.cheque.width} × {fields.cheque.height} mm
                             </span>
@@ -5588,6 +5961,196 @@
                           </React.Fragment>
                         )}
                       </div>
+                    </div>
+
+                    {/* Shortcuts button (bottom-left of the stage) */}
+                    <button
+                      type="button"
+                      disabled={showVerifyToast}
+                      title="Keyboard shortcuts (?)"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseMove={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
+                      onClick={() => setShowShortcuts(true)}
+                      className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 bg-slate-950/70 border border-white/10 hover:border-white/25 rounded-full px-3 py-1.5 text-[11px] text-slate-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <span>⌨</span>
+                      <span>Shortcuts</span>
+                    </button>
+
+                    {/* Bank & Preset picker (top right of the stage) */}
+                    <div
+                      ref={pickerRef}
+                      className="absolute top-4 right-12 z-50 cursor-default select-none"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseMove={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
+                      onWheel={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        disabled={showVerifyToast}
+                        onClick={() => {
+                          setPickerOpen((o) => !o);
+                          setPickerQuery("");
+                          setNamingOpen(false);
+                        }}
+                        title="Bank & preset (Ctrl+K)"
+                        className="flex items-center gap-2 max-w-[260px] bg-slate-950/70 backdrop-blur-md border border-white/10 hover:border-white/25 rounded-full px-3.5 py-1.5 text-[11px] text-slate-200 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <span className="font-medium shrink-0">{BANK_SHORT[selectedBank]}</span>
+                        <span className="text-slate-600">·</span>
+                        <span className="truncate text-slate-400">{pickerCurrentLabel}</span>
+                        {presetEdited && (
+                          <span className="text-amber-400 shrink-0" title="Edited">•</span>
+                        )}
+                        <span className="text-slate-500 shrink-0">▾</span>
+                      </button>
+
+                      {pickerOpen && (
+                        <div className="absolute right-0 top-full mt-2 w-72 max-h-[60vh] flex flex-col bg-slate-950/95 backdrop-blur-lg border border-slate-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
+                          <div className="p-2 border-b border-slate-800">
+                            <input
+                              autoFocus
+                              value={pickerQuery}
+                              onChange={(e) => setPickerQuery(e.target.value)}
+                              onKeyDown={onPickerKeyDown}
+                              placeholder="Search bank or preset…"
+                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                            />
+                          </div>
+                          <div className="px-3 py-1 text-[10px] text-slate-500 border-b border-slate-800">
+                            ↑↓ move · Enter select · Esc close
+                          </div>
+                          <div
+                            ref={pickerListRef}
+                            className="custom-sidebar-scroll overflow-y-auto overscroll-contain py-1"
+                          >
+                            {pickerRecentsShown.length > 0 && (
+                              <div className="pb-1 mb-1 border-b border-slate-800">
+                                <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  Recent
+                                </div>
+                                {pickerRecentsShown.map((r, ri) => (
+                                  <button
+                                    key={`r-${r.bank}-${r.id || "default"}`}
+                                    data-pidx={ri}
+                                    onMouseEnter={() => setPickerIndex(ri)}
+                                    style={ri === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
+                                    type="button"
+                                    onClick={() => pickBankPreset(r.bank, r.id)}
+                                    className="w-full text-left px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800/80 cursor-pointer flex items-center gap-2"
+                                  >
+                                    <span className="font-medium text-slate-200 shrink-0">{BANK_SHORT[r.bank]}</span>
+                                    <span className="truncate text-slate-400">{r.label}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {pickerGroupsIdx.map((g) => (
+                              <div key={g.bank} className="pb-1">
+                                <div className="px-3 pt-1.5 pb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  <span>{BANK_LABELS[g.bank]}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (g.bank !== selectedBank) handleBankChange(g.bank);
+                                      setPickerOpen(false);
+                                      setPickerQuery("");
+                                      setShowPresetManager(true);
+                                    }}
+                                    className="normal-case tracking-normal text-[11px] font-normal text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                                  >
+                                    Manage
+                                  </button>
+                                </div>
+                                {g.items.map((it) => {
+                                  const isCurrent =
+                                    g.bank === selectedBank &&
+                                    (it.id || "default") === (activePresetId || "default");
+                                  return (
+                                    <button
+                                      key={`${g.bank}-${it.id || "default"}`}
+                                      type="button"
+                                      data-pidx={it.idx}
+                                      onMouseEnter={() => setPickerIndex(it.idx)}
+                                      style={it.idx === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
+                                      onClick={() => pickBankPreset(g.bank, it.id)}
+                                      className={`w-full text-left pl-6 pr-3 py-1.5 text-xs hover:bg-slate-800/80 cursor-pointer flex items-center gap-2 ${isCurrent ? "text-sky-300 bg-slate-800/60" : "text-slate-300"}`}
+                                    >
+                                      <span className="truncate">{it.label}</span>
+                                      {it.builtin && (
+                                        <span className="ml-auto shrink-0 text-[10px] text-slate-500">built-in</span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                            {pickerGroups.length === 0 && (
+                              <div className="px-3 py-4 text-xs text-slate-500">No matches</div>
+                            )}
+                          </div>
+                          <div className="border-t border-slate-800 p-2">
+                            {namingOpen ? (
+                              <div className="flex gap-2">
+                                <input
+                                  autoFocus
+                                  value={newPresetName}
+                                  onChange={(e) => setNewPresetName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      saveAsNewPreset(newPresetName);
+                                      setNewPresetName("");
+                                      setNamingOpen(false);
+                                      setPickerOpen(false);
+                                      setPickerQuery("");
+                                    }
+                                  }}
+                                  placeholder={`Name for new ${BANK_SHORT[selectedBank]} preset`}
+                                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    saveAsNewPreset(newPresetName);
+                                    setNewPresetName("");
+                                    setNamingOpen(false);
+                                    setPickerOpen(false);
+                                    setPickerQuery("");
+                                  }}
+                                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 rounded-lg font-medium cursor-pointer"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateActivePreset();
+                                    setPickerOpen(false);
+                                    setPickerQuery("");
+                                  }}
+                                  disabled={!activePresetId || activePreset?.builtin || !presetEdited}
+                                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs py-2 rounded-lg font-medium transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                  Update preset
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setNamingOpen(true)}
+                                  title={`Saves into ${BANK_LABELS[selectedBank]}`}
+                                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-lg font-medium transition border border-slate-700 cursor-pointer"
+                                >
+                                  Save as new
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="w-full flex flex-col items-center gap-4 py-4">
@@ -5695,7 +6258,7 @@
             {/* FLOATING HOVER INTERACTIVE MAGNIFICATION CONSOLE - COMPACT HITBOX LOCK */}
             {!showVerifyToast && (
               /* The parent container width is now strictly locked to the icon width (w-8) to prevent accidental hover triggers */
-              <div className="fixed right-0 top-1/3 z-40 w-8 py-3 group no-print select-none pointer-events-auto">
+              <div className={`fixed right-0 top-1/3 z-40 w-8 py-3 group no-print select-none ${pickerOpen ? "pointer-events-none" : "pointer-events-auto"}`}>
                 {/* Visual Icon Tab - Acts as the exclusive mouse entry anchor window */}
                 <div className="w-8 h-12 bg-slate-950 border-y border-l border-slate-800 hover:border-slate-700 text-slate-300 rounded-l-xl flex items-center justify-center transition-all shadow-[0_4px_20px_rgba(0,0,0,0.5)] cursor-pointer group-hover:text-blue-400 group-hover:border-blue-500/50">
                   <i data-lucide="search" className="w-4 h-4"></i>
