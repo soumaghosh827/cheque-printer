@@ -1028,9 +1028,9 @@
         },
       };
 
-      // Shipped presets: reduce the five font-size values to 85% for more margin for error.
+      // Shipped presets: reduce the five font-size values to 90% for more margin for error.
       // Runs once at load, in memory only. Nothing else in a preset changes.
-      const SHIPPED_FONT_PERCENT = 85;
+      const SHIPPED_FONT_PERCENT = 90;
       const shrinkShipped = (f) => {
         const s = scaleFontSizes(f, SHIPPED_FONT_PERCENT / 100);
         s.all = { ...s.all, fontScale: SHIPPED_FONT_PERCENT };
@@ -1045,7 +1045,7 @@
         }),
       );
 
-      // One-time: bring user-saved presets down to the same 85% as shipped ones.
+      // One-time: bring user-saved presets down to the same % as shipped ones (SHIPPED_FONT_PERCENT).
       // Only the five size values change. Presets already set below 100 are skipped.
       // The flag stops this from ever running twice.
       const FONT_MIGRATION_KEY = "cheque_font_migration_v1";
@@ -1064,6 +1064,27 @@
             savePresetList(bank, next);
           });
           appStorage.setItem(FONT_MIGRATION_KEY, "1");
+        }
+      } catch (e) {}
+
+      // One-time (v2): user-saved presets already at 85% (from v1) move up to 90%.
+      // Only presets stamped fontScale 85 are touched. 90 is never matched again.
+      // The flag is an extra guard against running twice.
+      const FONT_MIGRATION_V2_KEY = "cheque_font_migration_v2";
+      try {
+        if (!appStorage.getItem(FONT_MIGRATION_V2_KEY)) {
+          BANK_KEYS.forEach((bank) => {
+            const list = loadPresets(bank);
+            if (!list.length) return;
+            const next = list.map((p) => {
+              if (Number(p.fields?.all?.fontScale) !== 85) return p;
+              const s = scaleFontSizes(p.fields, SHIPPED_FONT_PERCENT / 85);
+              s.all = { ...s.all, fontScale: SHIPPED_FONT_PERCENT };
+              return { ...p, fields: s };
+            });
+            savePresetList(bank, next);
+          });
+          appStorage.setItem(FONT_MIGRATION_V2_KEY, "1");
         }
       } catch (e) {}
 
@@ -5942,7 +5963,7 @@
                     onMouseLeave={handleCanvasMouseUpOrLeave}
                   >
                     {/* Info chip: bank and real cheque size (stays put while zooming and panning) */}
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none">
+                    <div className="absolute top-4 left-4 z-10 pointer-events-none select-none">
                       <div className="flex items-center gap-2 bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1.5 text-[11px] tracking-wide text-slate-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80"></span>
                         {fields.cheque && (
@@ -5996,11 +6017,11 @@
                           setNamingOpen(false);
                         }}
                         title="Bank & preset (Ctrl+K)"
-                        className="flex items-center gap-2 max-w-[260px] bg-slate-950/70 backdrop-blur-md border border-white/10 hover:border-white/25 rounded-full px-3.5 py-1.5 text-[11px] text-slate-200 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        className="flex items-center gap-2.5 max-w-[340px] bg-slate-950/70 backdrop-blur-md border border-white/10 hover:border-white/25 rounded-full px-4 py-2.5 text-sm text-slate-200 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        <span className="font-medium shrink-0">{BANK_SHORT[selectedBank]}</span>
+                        <span className="font-semibold text-slate-100 shrink-0">{BANK_SHORT[selectedBank]}</span>
                         <span className="text-slate-600">·</span>
-                        <span className="truncate text-slate-400">{pickerCurrentLabel}</span>
+                        <span className="truncate text-slate-300">{pickerCurrentLabel}</span>
                         {presetEdited && (
                           <span className="text-amber-400 shrink-0" title="Edited">•</span>
                         )}
@@ -6008,7 +6029,7 @@
                       </button>
 
                       {pickerOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-72 max-h-[60vh] flex flex-col bg-slate-950/95 backdrop-blur-lg border border-slate-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
+                        <div className="absolute right-0 top-full mt-2 w-80 max-h-[60vh] flex flex-col bg-slate-950/95 backdrop-blur-lg border border-slate-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
                           <div className="p-2 border-b border-slate-800">
                             <input
                               autoFocus
