@@ -1109,7 +1109,7 @@
         const num = parseInt(rupeeStr, 10) || 0;
         // ".5" means 50 paise, so pad the typed decimals to two digits
         const paise = parseInt((paiseStr + "00").slice(0, 2), 10) || 0;
-        if (num === 0 && paise === 0) return "Zero Rupees Only";
+        if (num === 0 && paise === 0) return "Zero Only";
 
         const a = [
           "",
@@ -1184,7 +1184,7 @@
         if (num === 0) {
           result = `${paiseWords} Paise Only`;
         } else {
-          result = `${words.trim()} Rupees${paiseWords ? ` and ${paiseWords} Paise` : ""} Only`;
+          result = `${words.trim()}${paiseWords ? ` and ${paiseWords} Paise` : ""} Only`;
         }
         return result.replace(/\s+/g, " ");
       }
