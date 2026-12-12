@@ -35,6 +35,45 @@ const dataFile = path.join(app.getPath("userData"), "data.json");
 let store = {};
 let writeTimer = null;
 
+// Rolling backup: at launch, copy data.json if the newest daily copy is 12h+ old; keep the newest 7
+function rollingBackup() {
+  try {
+    if (!fs.existsSync(dataFile)) return;
+    const dir = path.dirname(dataFile);
+    const prefix = "data.json.rolling-";
+    const copies = fs
+      .readdirSync(dir)
+      .filter((f) => f.startsWith(prefix))
+      .map((f) => ({ f, t: parseInt(f.slice(prefix.length), 10) || 0 }))
+      .sort((a, b) => b.t - a.t);
+    if (copies.length && Date.now() - copies[0].t < 12 * 60 * 60 * 1000) return;
+    JSON.parse(fs.readFileSync(dataFile, "utf8")); // never back up a damaged file
+    fs.copyFileSync(dataFile, path.join(dir, prefix + Date.now()));
+    copies.slice(6).forEach(({ f }) => fs.unlinkSync(path.join(dir, f)));
+  } catch (e) {
+    log.warn("Could not make rolling backup:", e.message); // never block start-up
+  }
+}
+
+// One safety copy of data.json per app version (newest 3 kept), made before anything is read or changed
+function snapshotOnUpdate() {
+  try {
+    if (!fs.existsSync(dataFile)) return; // first run: nothing to copy
+    const copy = dataFile + ".snapshot-v" + app.getVersion();
+    if (fs.existsSync(copy)) return; // already done for this version
+    fs.copyFileSync(dataFile, copy);
+    const dir = path.dirname(dataFile);
+    fs.readdirSync(dir)
+      .filter((f) => f.startsWith("data.json.snapshot-v"))
+      .map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
+      .sort((a, b) => b.t - a.t)
+      .slice(3)
+      .forEach(({ f }) => fs.unlinkSync(path.join(dir, f)));
+  } catch (e) {
+    log.warn("Could not back up data file:", e.message); // never block start-up
+  }
+}
+
 function loadStore() {
   let raw;
   try {
@@ -159,9 +198,15 @@ ipcMain.on("app:version", (e) => {
 // ---- Device-bound protection: only this Windows account on this PC can read it ----
 ipcMain.on("secure:protect", (e, text) => {
   const plain = String(text);
-  e.returnValue = safeStorage.isEncryptionAvailable()
-    ? "enc:" + safeStorage.encryptString(plain).toString("base64")
-    : plain;
+  try {
+    e.returnValue = safeStorage.isEncryptionAvailable()
+      ? "enc:" + safeStorage.encryptString(plain).toString("base64")
+      : plain;
+  } catch (err) {
+    // Never lose data because encryption failed: keep it readable and log the problem
+    log.warn("Could not protect text, saved unprotected:", err.message);
+    e.returnValue = plain;
+  }
 });
 
 ipcMain.on("secure:unprotect", (e, text) => {
@@ -260,6 +305,8 @@ app.whenReady().then(() => {
   // The packaged app has no menu bar; during development the default one stays,
   // so Ctrl+R (reload) and Ctrl+Shift+I (developer tools) keep working
   if (!gotLock) return;
+  snapshotOnUpdate();
+  rollingBackup();
   loadStore();
   if (app.isPackaged) Menu.setApplicationMenu(null);
   createWindow();

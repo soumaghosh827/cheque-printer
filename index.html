@@ -17,55 +17,118 @@
 
     <style>
       /* Global CSS Rules */
+      @font-face {
+        font-family: "Public Sans";
+        src: url("vendor/fonts/public-sans-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+
       body {
         background-color: #f3f4f6;
         font-family:
+          "Public Sans",
           system-ui,
           -apple-system,
           sans-serif;
+        font-variant-numeric: tabular-nums;
         margin: 0;
         padding: 0;
       }
 
       :root {
-        --sb-track: #020617;
-        --sb-thumb: #334155;
-        --sb-thumb-hover: #475569;
-        --stage-bg: #0b1120;
-        --stage-vignette: rgba(0, 0, 0, 0.45);
-        --stage-glow: rgba(56, 189, 248, 0.1);
-        --stage-dot: rgba(148, 163, 184, 0.1);
+        /* Dark: ledger ink on safety paper. Slate ladder: 950 panel, 900 stage, 100 ink */
+        --color-slate-950: #142226;
+        --color-slate-900: #0e1a1d;
+        --color-slate-800: #20333a;
+        --color-slate-700: #2e454d;
+        --color-slate-600: #4a646c;
+        --color-slate-500: #6e878e;
+        --color-slate-400: #93a9ae;
+        --color-slate-300: #b3c5c8;
+        --color-slate-200: #cddad8;
+        --color-slate-100: #e3ecea;
+        /* Ledger green: print and confirm */
+        --color-emerald-300: #7cc9b3;
+        --color-emerald-400: #3fa58b;
+        --color-emerald-500: #2f8c74;
+        --color-emerald-600: #1f6f5c;
+        --color-emerald-950: #0f2a25;
+        /* Ink blue: focus, selection, guides */
+        --color-blue-300: #a9c4ee;
+        --color-blue-400: #6a9be0;
+        --color-blue-500: #4f82c8;
+        --color-blue-600: #2f5d9e;
+        --color-sky-100: #cfe0f6;
+        --color-sky-200: #a9c4ee;
+        --color-sky-300: #8db2ea;
+        --color-sky-400: #6a9be0;
+        --color-sky-500: #4f82c8;
+        /* Stamp red: delete, reset, crossing */
+        --color-red-400: #e0675a;
+        --color-red-500: #c9503f;
+        --color-red-900: #5a1f1a;
+        --color-red-950: #2a1210;
+        /* Amber: warnings only */
+        --color-amber-400: #d9a441;
+        --color-amber-500: #c08e2e;
+        --color-amber-600: #9a6a12;
+        --color-amber-900: #4a3510;
+        --color-amber-950: #241a08;
+        --sb-track: #142226;
+        --sb-thumb: #2e454d;
+        --sb-thumb-hover: #4a646c;
+        --stage-bg: #0e1a1d;
+        --stage-vignette: transparent;
+        --stage-glow: transparent;
+        --stage-dot: transparent;
       }
 
-      /* LIGHT THEME: remaps the slate scale. Dark stays the default (no change). */
+      /* LIGHT THEME: same roles, paper values */
       :root[data-theme="light"] {
-        --color-slate-950: #f8fafc; /* header, sidebar, panels */
-        --color-slate-900: #eaeff5; /* main background */
-        --color-slate-800: #dde4ed; /* borders, badges */
-        --color-slate-700: #cbd5e1;
-        --color-slate-600: #94a3b8;
-        --color-slate-500: #64748b;
-        --color-slate-400: #475569; /* secondary text */
-        --color-slate-300: #334155;
-        --color-slate-200: #1e293b;
-        --color-slate-100: #0f172a; /* headings */
         color-scheme: light;
-        --sb-track: #f8fafc;
-        --sb-thumb: #94a3b8;
-        --sb-thumb-hover: #64748b;
-        --stage-bg: #dfe6ee;
-        --stage-vignette: rgba(15, 23, 42, 0.1);
-        --stage-glow: rgba(56, 189, 248, 0.18);
-        --stage-dot: rgba(71, 85, 105, 0.18);
-        /* Accent text shades, darkened so they stay readable on light panels */
-        --color-emerald-300: #047857;
-        --color-emerald-400: #059669;
-        --color-amber-400: #b45309;
-        --color-red-400: #dc2626;
-        --color-blue-300: #1d4ed8;
-        --color-blue-400: #2563eb;
-        --color-sky-100: #075985;
-        --color-sky-200: #0369a1;
+        --color-slate-950: #f7faf9; /* panel */
+        --color-slate-900: #e9efee; /* stage */
+        --color-slate-800: #d5dfdd; /* borders */
+        --color-slate-700: #bfcdcb;
+        --color-slate-600: #8a9c9e;
+        --color-slate-500: #66787c;
+        --color-slate-400: #4a5c62; /* secondary text */
+        --color-slate-300: #34454c;
+        --color-slate-200: #1f323a;
+        --color-slate-100: #14232a; /* ink */
+        --color-emerald-300: #185a4a;
+        --color-emerald-400: #1f6f5c;
+        --color-emerald-500: #1f6f5c;
+        --color-emerald-600: #1f6f5c;
+        --color-emerald-950: #1f6f5c;
+        --color-blue-300: #244b82;
+        --color-blue-400: #2f5d9e;
+        --color-blue-500: #2f5d9e;
+        --color-blue-600: #2f5d9e;
+        --color-sky-100: #244b82;
+        --color-sky-200: #2f5d9e;
+        --color-sky-300: #2f5d9e;
+        --color-sky-400: #2f5d9e;
+        --color-sky-500: #2f5d9e;
+        --color-red-400: #b3382c;
+        --color-red-500: #b3382c;
+        --color-red-900: #b3382c;
+        --color-red-950: #b3382c;
+        --color-amber-400: #9a6a12;
+        --color-amber-500: #9a6a12;
+        --color-amber-600: #9a6a12;
+        --color-amber-900: #9a6a12;
+        --color-amber-950: #9a6a12;
+        --sb-track: #f7faf9;
+        --sb-thumb: #bfcdcb;
+        --sb-thumb-hover: #8a9c9e;
+        --stage-bg: #e9efee;
+        --stage-vignette: transparent;
+        --stage-glow: transparent;
+        --stage-dot: transparent;
       }
 
       /* SCREEN PREVIEW CONTEXT ONLY */
@@ -577,12 +640,6 @@
       // Dark/Light "studio" backdrop for the preview: vignette, soft spotlight glow and a faint dot grid
       const STAGE_BG = {
         backgroundColor: "var(--stage-bg)",
-        backgroundImage: [
-          "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, var(--stage-vignette) 100%)",
-          "radial-gradient(ellipse 60% 55% at 50% 50%, var(--stage-glow), rgba(56,189,248,0) 70%)",
-          "radial-gradient(var(--stage-dot) 1px, transparent 1px)",
-        ].join(", "),
-        backgroundSize: "auto, auto, 22px 22px",
       };
 
       // Default Layout Configuration Baselines (Values optimized in Millimeters)
@@ -1218,7 +1275,7 @@
       }) {
         return (
           <div className="pt-2 border-t border-slate-900 space-y-1.5">
-            <div className="flex justify-between items-center text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+            <div className="flex justify-between items-center text-xs text-slate-400">
               <span className="flex items-center gap-1">
                 <i
                   data-lucide="text-cursor-input"
@@ -1226,8 +1283,8 @@
                 ></i>
                 {label}
               </span>
-              <span className="text-blue-400 font-bold font-sans text-xs bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                {value} Chars
+              <span className="text-blue-400 font-medium text-xs tabular-nums bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                {value} chars
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -2234,7 +2291,8 @@
             <button
               type="button"
               onClick={() => setOpen(!open)}
-              className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-mono uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer select-none"
+              aria-expanded={open}
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-slate-100 cursor-pointer select-none"
             >
               <span>{title}</span>
               <span className="text-slate-500 text-sm leading-none">
@@ -2440,8 +2498,12 @@
         );
 
         const [theme, setTheme] = useState(() =>
-          appStorage.getItem(THEME_KEY) === "light" ? "light" : "dark",
+          appStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light",
         );
+
+        const [showLogMenu, setShowLogMenu] = useState(false);
+        const [sidebarTab, setSidebarTab] = useState("cheque"); // "cheque" or "finetune"
+        const [confirmDialog, setConfirmDialog] = useState(null); // { title, body, confirmLabel, onConfirm }
 
         // Global shift offset matrix for multi-element configuration tracking
         const [globalOffset, setGlobalOffset] = useState({ top: 0, left: 0 });
@@ -2472,7 +2534,11 @@
         const [encryptionKey, setEncryptionKey] = useState("");
 
         // User Login Modal State Controllers
-        const [isDashboardLocked, setIsDashboardLocked] = useState(true);
+        const [isDashboardLocked, setIsDashboardLocked] = useState(
+          () =>
+            !appStorage.getItem("cheque_print_history_secure") &&
+            !!appStorage.getItem("cheque_print_history_encrypted"),
+        );
         const [authPasswordInput, setAuthPasswordInput] = useState("");
         const [authErrorMessage, setAuthErrorMessage] = useState("");
         const [isFirstTimeSetup, setIsFirstTimeSetup] = useState(false);
@@ -2544,13 +2610,69 @@
           }
         };
 
+        // Bring back a payee list that was parked as unreadable, once it can be read again
+        const restoreParkedPayees = () => {
+          try {
+            const parkedKeys = [];
+            for (let i = 0; i < appStorage.length; i++) {
+              const key = appStorage.key(i);
+              if (key && key.startsWith(SUGGESTIONS_KEY + "_unreadable_")) {
+                parkedKeys.push(key);
+              }
+            }
+            parkedKeys.forEach((key) => {
+              let parked = null;
+              try {
+                parked = JSON.parse(
+                  unprotectText(appStorage.getItem(key)) || "null",
+                );
+              } catch {}
+              if (!Array.isArray(parked)) return; // still unreadable: leave it parked
+              const current = loadUsedPayees();
+              const seen = new Set(
+                current.map((n) => cleanPayeeName(n).toLowerCase()),
+              );
+              const extra = parked.filter((n) => {
+                if (typeof n !== "string") return false;
+                const k = cleanPayeeName(n).toLowerCase();
+                if (!k || seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+              saveUsedPayees([...current, ...extra].slice(0, 1000));
+              // Remove the parked copy only once every restored name reads back
+              const after = new Set(loadUsedPayees());
+              if (extra.every((n) => after.has(n))) appStorage.removeItem(key);
+            });
+          } catch {}
+        };
+
         const pickupSuggestions = () => {
           if (!window.desktop) return; // desktop-only: nothing is read or stored in a browser
+          restoreParkedPayees();
           setSuggestions(mergeSuggestions(loadUsedPayees(), SEED_PAYEES));
         };
 
         // Remember a name that was printed and confirmed: it moves to the top of the list
         const saveUsedPayees = (list) => {
+          // Never overwrite a stored list that exists but can't be read: park a copy first
+          try {
+            const existing = appStorage.getItem(SUGGESTIONS_KEY);
+            if (existing) {
+              let readable = false;
+              try {
+                readable = Array.isArray(
+                  JSON.parse(unprotectText(existing) || "null"),
+                );
+              } catch {}
+              if (!readable) {
+                appStorage.setItem(
+                  SUGGESTIONS_KEY + "_unreadable_" + Date.now(),
+                  existing,
+                );
+              }
+            }
+          } catch {}
           appStorage.setItem(
             SUGGESTIONS_KEY,
             protectText(JSON.stringify(list)),
@@ -2673,21 +2795,37 @@
             }
             setHasQuarantinedLogs(archivedLogsExist);
 
-            // 2. Evaluate active database footprints to assign interface modal routing modes
-            if (!cipherText) {
-              // No encrypted active ledger database found on this machine -> Route to Setup Mode
-              setIsFirstTimeSetup(true);
-              setIsDashboardLocked(true);
-              console.log(
-                "No active log database detected. Shifting to First-Time Configuration Mode.",
-              );
-            } else {
-              // Encrypted transaction history detected -> Route to Locked Unlock Mode
+            // 2. Start-up routing: Windows-protected log, old password log (one-time unlock), or no log yet
+            const secureText = appStorage.getItem("cheque_print_history_secure");
+            if (secureText) {
+              let loaded = null;
+              try {
+                loaded = JSON.parse(unprotectText(secureText) || "null");
+              } catch {
+                loaded = null;
+              }
+              if (Array.isArray(loaded)) {
+                setPrintHistory(loaded);
+              } else {
+                // Unreadable here (another PC or account): set it aside, never overwrite it
+                appStorage.setItem(
+                  "cheque_print_history_unreadable_" + Date.now(),
+                  secureText,
+                );
+                appStorage.removeItem("cheque_print_history_secure");
+                setPrintHistory([]);
+              }
+              setIsFirstTimeSetup(false);
+              setIsDashboardLocked(false);
+            } else if (cipherText) {
+              // Old password-protected log: ask for the old password once
               setIsFirstTimeSetup(false);
               setIsDashboardLocked(true);
-              console.log(
-                "Active encrypted database detected. Securing workspace workspace layout.",
-              );
+            } else {
+              // No logs yet: nothing to unlock
+              setPrintHistory([]);
+              setIsFirstTimeSetup(false);
+              setIsDashboardLocked(false);
             }
           };
 
@@ -2697,6 +2835,7 @@
         // Hook into startup loops to run scanning triggers immediately after a successful login authentication loop
         useEffect(() => {
           if (!isDashboardLocked) {
+            restoreParkedLogs();
             scanForQuarantinedLogs();
           }
         }, [isDashboardLocked]);
@@ -2788,14 +2927,22 @@
             }
 
             setEncryptionKey(trimmedInput);
-            setPrintHistory(JSON.parse(decryptedData));
+            const oldHistory = JSON.parse(decryptedData);
+            const oldJson = JSON.stringify(oldHistory);
+            const protectedText = protectText(oldJson);
+            if (unprotectText(protectedText) !== oldJson)
+              throw new Error("Could not re-save the log safely");
+            appStorage.setItem("cheque_print_history_secure", protectedText);
+            appStorage.setItem("cheque_print_history_premigration_backup", cipherText);
+            appStorage.removeItem("cheque_print_history_encrypted");
+            setPrintHistory(oldHistory);
             setIsDashboardLocked(false);
             setAuthPasswordInput("");
             console.log("Security clearance validated. History mounted.");
           } catch (error) {
             // Inject wrong password error message which implicitly flags the reset alternative button
             setAuthErrorMessage(
-              "Incorrect password! Enter your password again or choose to proceed with a new password below.",
+              "Incorrect password. Try again, or archive the old logs below if you don't remember it.",
             );
           }
         };
@@ -2828,11 +2975,11 @@
           setEncryptionKey("");
           setAuthPasswordInput("");
           setAuthErrorMessage("");
-          setIsFirstTimeSetup(true);
+          setIsDashboardLocked(false); // no password to create any more: open the workspace
           setHasQuarantinedLogs(true);
 
           showToast(
-            "Previous log data has been archived. Please use a new password to secure future logs.",
+            "Previous log data has been archived. New logs are now protected automatically.",
             "success",
           );
         };
@@ -2959,6 +3106,7 @@
           // Double-click: go to the Settings panel instead of the input
           if (isDouble) {
             lastClickRef.current = { key: null, time: 0 };
+            ReactDOM.flushSync(() => setSidebarTab("finetune"));
             const panel = settingsPanelRef.current;
             if (panel) {
               const scroller = panel.closest(".custom-sidebar-scroll"); // the left panel
@@ -2984,6 +3132,7 @@
             return;
           }
 
+          if (sidebarTab !== "cheque") return; // inputs are hidden while Fine-tune is open
           let targetRef = null;
           if (fieldKey === "payee") targetRef = payeeRef;
           if (fieldKey === "amountNumeric" || fieldKey === "amountWords")
@@ -3290,15 +3439,17 @@
 
         const deletePreset = (id) => {
           const target = presets.find((p) => p.id === id);
-          if (
-            !target ||
-            target.builtin ||
-            !confirm(`Delete preset "${target.name}"?`)
-          )
-            return;
-          const list = presets.filter((p) => p.id !== id);
-          persistPresets(list);
-          if (id === activePresetId) applyPreset(null, selectedBank, list);
+          if (!target || target.builtin) return;
+          setConfirmDialog({
+            title: "Delete this preset?",
+            body: `"${target.name}" will be removed. This can't be undone.`,
+            confirmLabel: "Delete preset",
+            onConfirm: () => {
+              const list = presets.filter((p) => p.id !== id);
+              persistPresets(list);
+              if (id === activePresetId) applyPreset(null, selectedBank, list);
+            },
+          });
         };
 
         // "All Components" font and bold: applies to these four fields (A/C Payee is left alone)
@@ -3336,9 +3487,12 @@
 
         // Reset layout calibrations to hardware factory values
         const resetToDefault = () => {
-          if (confirm("Reset current parameters back to factory settings?")) {
-            applyPreset(null);
-          }
+          setConfirmDialog({
+            title: "Reset to factory settings?",
+            body: "Positions, sizes and fonts go back to the factory values. Any changes you haven't saved to a preset will be lost.",
+            confirmLabel: "Reset to defaults",
+            onConfirm: () => applyPreset(null),
+          });
         };
 
         // Parse system date format into separate CTS array sequence components
@@ -3630,18 +3784,67 @@
         }, [kbBlocked]);
 
         // Logs a printed cheque: history, encryption, payee memory, field reset  
+        // Bring back a print log that was parked as unreadable, once it can be read again
+        const restoreParkedLogs = () => {
+          try {
+            const parkedKeys = [];
+            for (let i = 0; i < appStorage.length; i++) {
+              const key = appStorage.key(i);
+              if (key && key.startsWith("cheque_print_history_unreadable_")) {
+                parkedKeys.push(key);
+              }
+            }
+            parkedKeys.sort().reverse(); // newest parked copy first, so the order stays newest-first
+            parkedKeys.forEach((key) => {
+              let parked = null;
+              try {
+                parked = JSON.parse(
+                  unprotectText(appStorage.getItem(key)) || "null",
+                );
+              } catch {}
+              if (!Array.isArray(parked)) return; // still unreadable: leave it parked
+
+              let current = [];
+              const secureText = appStorage.getItem("cheque_print_history_secure");
+              if (secureText) {
+                try {
+                  current = JSON.parse(unprotectText(secureText) || "null");
+                } catch {
+                  return;
+                }
+                if (!Array.isArray(current)) return;
+              }
+
+              const seen = new Set(current.map((e) => JSON.stringify(e)));
+              const extra = parked.filter((e) => {
+                const k = JSON.stringify(e);
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              });
+              const merged = [...current, ...extra];
+              const mergedJson = JSON.stringify(merged);
+              const text = protectText(mergedJson);
+              if (unprotectText(text) !== mergedJson) return; // must read back exactly
+
+              appStorage.setItem("cheque_print_history_secure", text);
+              appStorage.removeItem(key);
+              setPrintHistory(merged);
+            });
+          } catch {}
+        };
+
         const commitPrintLog = (entry) => {
-          if (!entry || !encryptionKey) return;
+          if (!entry) return;
 
           const finalUpdatedHistory = [entry, ...printHistory];
           setPrintHistory(finalUpdatedHistory);
 
-          // Encrypt the entire collection payload package on the fly
-          const ciphertext = CryptoJS.AES.encrypt(
-            JSON.stringify(finalUpdatedHistory),
-            encryptionKey,
-          ).toString();
-          appStorage.setItem("cheque_print_history_encrypted", ciphertext);
+          // Save the whole log, protected by the Windows login (no password)
+          appStorage.setItem(
+            "cheque_print_history_secure",
+            protectText(JSON.stringify(finalUpdatedHistory)),
+          );
 
           // Clear out UI notification alert anchors
           setShowVerifyToast(false);
@@ -3724,14 +3927,17 @@
 
         // Clear local logs with double-check alert parameters
         const clearPrintHistory = () => {
-          if (
-            confirm(
-              "Are you absolutely sure you want to purge all printed logs on this machine? This action cannot be undone.",
-            )
-          ) {
-            setPrintHistory([]);
-            appStorage.removeItem("cheque_print_history_encrypted");
-          }
+          setConfirmDialog({
+            title: "Delete all print logs?",
+            body: `All ${printHistory.length} logged cheques on this computer will be deleted for good. Download them as Excel first if you need a copy.`,
+            confirmLabel: "Delete print logs",
+            onConfirm: () => {
+              setPrintHistory([]);
+              appStorage.removeItem("cheque_print_history_secure");
+              appStorage.removeItem("cheque_print_history_premigration_backup");
+              appStorage.removeItem("cheque_print_history_encrypted");
+            },
+          });
         };
 
         // Gathers all bank layouts from localStorage and compiles a downloadable backup file
@@ -4066,6 +4272,40 @@
           onChange: (e) =>
             updateFieldProperty(activeFieldKey, key, e.target.value),
         });
+        // Move the selected part by dx (right +) and dy (down +), in mm
+        const nudgeField = (dx, dy) => {
+          const r = (n) => Math.round(n * 100) / 100;
+          if (activeFieldKey === "all") {
+            setGlobalOffset((p) => ({
+              left: r(p.left + dx),
+              top: r(p.top + dy),
+            }));
+            return;
+          }
+          const keys =
+            lineFieldKey === "payee"
+              ? { x: ["textLeft"], y: ["lineTop"], flipX: false }
+              : lineFieldKey === "amountWords"
+                ? {
+                    x: ["textLeft", "line2Left"],
+                    y: ["lineTop", "line2Top"],
+                    flipX: false,
+                  }
+                : boxFieldKey
+                  ? { x: ["boxRight"], y: ["boxTop"], flipX: true }
+                  : { x: ["left"], y: ["top"], flipX: false };
+          setFields((f) => {
+            const cur = { ...f[activeFieldKey] };
+            keys.x.forEach((k) => {
+              cur[k] = r((cur[k] ?? 0) + (keys.flipX ? -dx : dx));
+            });
+            keys.y.forEach((k) => {
+              cur[k] = r((cur[k] ?? 0) + dy);
+            });
+            return { ...f, [activeFieldKey]: cur };
+          });
+        };
+
         const basicPos =
           activeFieldKey === "all"
             ? [
@@ -4665,6 +4905,61 @@
                   onClose={() => setShowPayeeManager(false)}
                 />
               )}
+              {/* CONFIRM DIALOG: replaces the browser's confirm() popups */}
+              {confirmDialog && (
+                <div
+                  className="fixed inset-0 z-[97] flex items-center justify-center bg-slate-950/70 no-print select-none animate-fade-in"
+                  onClick={() => setConfirmDialog(null)}
+                >
+                  <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="confirm-title"
+                    aria-describedby="confirm-body"
+                    className="w-[26rem] max-w-[92vw] bg-slate-950 border border-slate-700 rounded-xl p-5 shadow-lg"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setConfirmDialog(null);
+                      e.stopPropagation();
+                    }}
+                  >
+                    <h4
+                      id="confirm-title"
+                      className="text-base font-semibold text-slate-100"
+                    >
+                      {confirmDialog.title}
+                    </h4>
+                    <p
+                      id="confirm-body"
+                      className="text-sm text-slate-300 mt-2 leading-relaxed"
+                    >
+                      {confirmDialog.body}
+                    </p>
+                    <div className="flex justify-end gap-2 mt-5">
+                      <button
+                        type="button"
+                        autoFocus
+                        onClick={() => setConfirmDialog(null)}
+                        className="h-9 px-4 rounded-md text-sm font-medium bg-slate-950 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const run = confirmDialog.onConfirm;
+                          setConfirmDialog(null);
+                          run();
+                        }}
+                        className="h-9 px-4 rounded-md text-sm font-medium bg-red-500 hover:brightness-110 text-white cursor-pointer"
+                      >
+                        {confirmDialog.confirmLabel}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* KEYBOARD SHORTCUTS CHEAT-SHEET */}
               {showShortcuts && (
                 <div
@@ -4950,11 +5245,11 @@
                 className={` transition-all duration-300 ${showVerifyToast ? "pointer-events-none filter blur-[4px] brightness-[0.35]" : ""}`}
               >
                 {/* Header Controls Block */}
-                <header className="overflow-hidden h-[calc(8.4vh)] bg-slate-950 p-2 border-b border-slate-800 flex justify-between items-center shadow-lg select-none">
+                <header className="relative z-30 h-[calc(8.4vh)] bg-slate-950 p-2 border-b border-slate-800 flex justify-between items-center select-none">
                   <div className="flex items-center space-x-3">
                     <i
                       data-lucide="printer"
-                      className="w-5 h-5 text-emerald-500 animate-pulse"
+                      className="w-5 h-5 text-emerald-500"
                     ></i>
                     <div>
                       <h1 className="text-md font-bold text-slate-100 tracking-tight">
@@ -4963,43 +5258,57 @@
                     </div>
                   </div>
                   <div className="flex items-center space-x-4">
-                    {/* History Count Indicator Badge: opens the log viewer */}
-                    <button
-                      type="button"
-                      onClick={() => setShowLogViewer(true)}
-                      title="View logs"
-                      className="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-mono text-slate-300 flex items-center gap-2 cursor-pointer transition"
-                    >
-                      <i
-                        data-lucide="file-text"
-                        className="w-3.5 h-3.5 text-amber-500"
-                      ></i>
-                      Logs:{" "}
-                      <span className="text-amber-400 font-bold">
-                        {printHistory.length}
-                      </span>
-                    </button>
-
-                    {/* Download Excel Sheet Button */}
-                    <button
-                      onClick={exportHistoryToExcel}
-                      className="bg-blue-600 hover:bg-blue-500 font-medium px-4 py-2 rounded-lg text-sm transition shadow-md flex items-center gap-1.5 cursor-pointer text-white"
-                      title="Download data logs as Excel spreadsheet"
-                    >
-                      <i data-lucide="download" className="w-4 h-4"></i>
-                      <span>Download Logs</span>
-                    </button>
-
-                    {window.desktop?.printPreview && (
+                    {/* Print log menu: view the log or download it as Excel */}
+                    <div className="relative">
                       <button
-                        onClick={() => window.desktop.printPreview()}
-                        className="bg-slate-800 hover:bg-slate-700 font-medium px-4 py-2 rounded-lg text-sm transition shadow-md flex items-center gap-1.5 cursor-pointer text-slate-200 border border-slate-700"
-                        title="Open the exact print layout as a PDF"
+                        type="button"
+                        onClick={() => setShowLogMenu((v) => !v)}
+                        aria-haspopup="menu"
+                        aria-expanded={showLogMenu}
+                        className="bg-slate-950 hover:bg-slate-800 border border-slate-700 px-3 py-2 rounded-md text-sm text-slate-200 flex items-center gap-2 cursor-pointer transition"
                       >
-                        <i data-lucide="eye" className="w-4 h-4"></i>
-                        <span>Preview</span>
+                        <i data-lucide="file-text" className="w-4 h-4"></i>
+                        <span>Print log</span>
+                        <span className="text-slate-400 tabular-nums">
+                          {printHistory.length}
+                        </span>
                       </button>
-                    )}
+                      {showLogMenu && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-40"
+                            onClick={() => setShowLogMenu(false)}
+                          ></div>
+                          <div
+                            role="menu"
+                            className="absolute right-0 top-full mt-2 z-50 w-56 bg-slate-950 border border-slate-700 rounded-lg shadow-lg p-1"
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setShowLogMenu(false);
+                                setShowLogViewer(true);
+                              }}
+                              className="w-full text-left px-3 py-2 rounded-md text-sm text-slate-200 hover:bg-slate-800 cursor-pointer"
+                            >
+                              View log
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setShowLogMenu(false);
+                                exportHistoryToExcel();
+                              }}
+                              className="w-full text-left px-3 py-2 rounded-md text-sm text-slate-200 hover:bg-slate-800 cursor-pointer"
+                            >
+                              Download as Excel
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
 
                     {/* Light / Dark theme toggle */}
                     <button
@@ -5021,6 +5330,181 @@
                       ></i>
                     </button>
 
+                                        {/* Bank & Preset picker (top right of the stage) */}
+                    <div
+                      ref={pickerRef}
+                      className="relative z-50 cursor-default select-none"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseMove={(e) => e.stopPropagation()}
+                      onMouseUp={(e) => e.stopPropagation()}
+                      onWheel={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        disabled={showVerifyToast}
+                        onClick={() => {
+                          setPickerOpen((o) => !o);
+                          setPickerQuery("");
+                          setNamingOpen(false);
+                        }}
+                        title="Bank & preset (Ctrl+K)"
+                        className="flex items-center gap-2 max-w-[340px] bg-slate-950 border border-slate-700 hover:border-slate-500 rounded-md px-3 py-2 text-sm text-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <span className="font-semibold text-slate-100 shrink-0">{BANK_SHORT[selectedBank]}</span>
+                        <span className="h-4 w-px bg-slate-700 shrink-0" aria-hidden="true"></span>
+                        <span className="truncate text-slate-300">{pickerCurrentLabel}</span>
+                        {presetEdited && (
+                          <span className="text-amber-400 shrink-0" title="Edited">•</span>
+                        )}
+                        <span className="text-slate-500 shrink-0">▾</span>
+                      </button>
+
+                      {pickerOpen && (
+                        <div className="absolute right-0 top-full mt-2 w-80 max-h-[60vh] flex flex-col bg-slate-950 border border-slate-700 rounded-lg shadow-lg overflow-hidden">
+                          <div className="p-2 border-b border-slate-800">
+                            <input
+                              autoFocus
+                              value={pickerQuery}
+                              onChange={(e) => setPickerQuery(e.target.value)}
+                              onKeyDown={onPickerKeyDown}
+                              placeholder="Search bank or preset…"
+                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                            />
+                          </div>
+                          <div className="px-3 py-1 text-[10px] text-slate-500 border-b border-slate-800">
+                            ↑↓ move · Enter select · Esc close
+                          </div>
+                          <div
+                            ref={pickerListRef}
+                            className="custom-sidebar-scroll overflow-y-auto overscroll-contain py-1"
+                          >
+                            {pickerRecentsShown.length > 0 && (
+                              <div className="pb-1 mb-1 border-b border-slate-800">
+                                <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  Recent
+                                </div>
+                                {pickerRecentsShown.map((r, ri) => (
+                                  <button
+                                    key={`r-${r.bank}-${r.id || "default"}`}
+                                    data-pidx={ri}
+                                    onMouseEnter={() => setPickerIndex(ri)}
+                                    style={ri === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
+                                    type="button"
+                                    onClick={() => pickBankPreset(r.bank, r.id)}
+                                    className="w-full text-left px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800/80 cursor-pointer flex items-center gap-2"
+                                  >
+                                    <span className="font-medium text-slate-200 shrink-0">{BANK_SHORT[r.bank]}</span>
+                                    <span className="truncate text-slate-400">{r.label}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {pickerGroupsIdx.map((g) => (
+                              <div key={g.bank} className="pb-1">
+                                <div className="px-3 pt-1.5 pb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                                  <span>{BANK_LABELS[g.bank]}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (g.bank !== selectedBank) handleBankChange(g.bank);
+                                      setPickerOpen(false);
+                                      setPickerQuery("");
+                                      setShowPresetManager(true);
+                                    }}
+                                    className="normal-case tracking-normal text-[11px] font-normal text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                                  >
+                                    Manage
+                                  </button>
+                                </div>
+                                {g.items.map((it) => {
+                                  const isCurrent =
+                                    g.bank === selectedBank &&
+                                    (it.id || "default") === (activePresetId || "default");
+                                  return (
+                                    <button
+                                      key={`${g.bank}-${it.id || "default"}`}
+                                      type="button"
+                                      data-pidx={it.idx}
+                                      onMouseEnter={() => setPickerIndex(it.idx)}
+                                      style={it.idx === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
+                                      onClick={() => pickBankPreset(g.bank, it.id)}
+                                      className={`w-full text-left pl-6 pr-3 py-1.5 text-xs hover:bg-slate-800/80 cursor-pointer flex items-center gap-2 ${isCurrent ? "text-sky-300 bg-slate-800/60" : "text-slate-300"}`}
+                                    >
+                                      <span className="truncate">{it.label}</span>
+                                      {it.builtin && (
+                                        <span className="ml-auto shrink-0 text-[10px] text-slate-500">built-in</span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                            {pickerGroups.length === 0 && (
+                              <div className="px-3 py-4 text-xs text-slate-500">No matches</div>
+                            )}
+                          </div>
+                          <div className="border-t border-slate-800 p-2">
+                            {namingOpen ? (
+                              <div className="flex gap-2">
+                                <input
+                                  autoFocus
+                                  value={newPresetName}
+                                  onChange={(e) => setNewPresetName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      saveAsNewPreset(newPresetName);
+                                      setNewPresetName("");
+                                      setNamingOpen(false);
+                                      setPickerOpen(false);
+                                      setPickerQuery("");
+                                    }
+                                  }}
+                                  placeholder={`Name for new ${BANK_SHORT[selectedBank]} preset`}
+                                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    saveAsNewPreset(newPresetName);
+                                    setNewPresetName("");
+                                    setNamingOpen(false);
+                                    setPickerOpen(false);
+                                    setPickerQuery("");
+                                  }}
+                                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 rounded-lg font-medium cursor-pointer"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateActivePreset();
+                                    setPickerOpen(false);
+                                    setPickerQuery("");
+                                  }}
+                                  disabled={!activePresetId || activePreset?.builtin || !presetEdited}
+                                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs py-2 rounded-lg font-medium transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                >
+                                  Update preset
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setNamingOpen(true)}
+                                  title={`Saves into ${BANK_LABELS[selectedBank]}`}
+                                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-lg font-medium transition border border-slate-700 cursor-pointer"
+                                >
+                                  Save as new
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Active Spooler Trigger */}
                     <button
                       onClick={requestPrint}
@@ -5038,11 +5522,37 @@
                   <div className="w-full lg:w-80 xl:w-96 bg-slate-950 p-5 overflow-y-auto custom-sidebar-scroll border-r border-slate-800 flex flex-col gap-5 shrink-0 h-full transition-all relative">
 
 
+                    {/* Sidebar tabs */}
+                    <div
+                      role="tablist"
+                      data-keep-focus="true"
+                      className="sticky -top-5 z-20 -mx-5 -mt-5 px-5 pt-5 bg-slate-950 border-b border-slate-800 flex gap-6 shrink-0"
+                    >
+                      {[
+                        ["cheque", "Cheque"],
+                        ["finetune", "Fine-tune"],
+                      ].map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="tab"
+                          aria-selected={sidebarTab === key}
+                          onClick={() => setSidebarTab(key)}
+                          className={`pb-2.5 -mb-px text-sm font-medium border-b-2 cursor-pointer transition ${
+                            sidebarTab === key
+                              ? "text-slate-100 border-blue-500"
+                              : "text-slate-400 border-transparent hover:text-slate-200"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
                     {/* Section: Transaction Ledger Elements */}
-                    <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-4">
-                      <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800 pb-2">
-                        Cheque Data Input
-                      </h3>
+                    <div
+                      className={`bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-4 ${sidebarTab === "cheque" ? "" : "hidden"}`}
+                    >
 
                       <div
                         className="flex flex-wrap gap-1.5"
@@ -5337,8 +5847,8 @@
                       >
                         <div className="p-3 bg-slate-950 rounded-lg border border-slate-800">
                           <div className="flex items-center justify-between">
-                            <span className="block text-[10px] text-slate-400 font-mono uppercase">
-                              Amount in Words:
+                            <span className="block text-sm text-slate-300">
+                              Amount in words
                             </span>
                             <FieldSwitch
                               on={fieldsOn.amountWords}
@@ -5372,24 +5882,14 @@
                       ref={settingsPanelRef}
                       data-keep-focus="true"
                       onFocus={() => setHasFocus(true)}
-                      className="bg-slate-900 p-4 rounded-xl border border-slate-800 flex-1 flex flex-col space-y-4"
+                      className={`bg-slate-900 p-4 rounded-xl border border-slate-800 ${sidebarTab === "finetune" ? "flex-1 flex flex-col space-y-4" : "hidden"}`}
                     >
-                      <div className="flex justify-between items-center border-b border-slate-800 pb-2">
-                        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                          Settings
-                        </h3>
-                        <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-0.5">
-                          Adjusting:{" "}
-                          {FIELD_LABELS[activeFieldKey] || activeFieldKey}
-                        </span>
-                      </div>
-
                       <div
                         ref={settingsRef}
                         className="transition-all duration-200"
                       >
-                        <label className="text-xs text-slate-300 block mb-1">
-                          Which field do you want to adjust?
+                        <label className="text-sm font-medium text-slate-200 block mb-1.5">
+                          Which part prints off?
                         </label>
                         <select
                           value={activeFieldKey}
@@ -5397,16 +5897,14 @@
                           disabled={showVerifyToast}
                           className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500"
                         >
-                          <option value="all">
-                            ✨ All Components (Global Shift)
-                          </option>
+                          <option value="all">Whole cheque</option>
                           <option value="acPayee">
-                            A/C Payee{acPayeeOn ? "" : " (off)"}
+                            A/C Payee crossing{acPayeeOn ? "" : " (off)"}
                           </option>
-                          <option value="payee">Payee Name Field</option>
-                          <option value="amountWords">Amount in Words</option>
+                          <option value="payee">Payee name</option>
+                          <option value="amountWords">Amount in words</option>
                           <option value="amountNumeric">
-                            Numerical Value Field (₹)
+                            Amount in figures (₹)
                           </option>
                           <option value="date">Date</option>
                         </select>
@@ -5538,19 +6036,19 @@
                             <span>Bold</span>
                           </div>
                           <span
-                            className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono tracking-wider font-bold transition-colors ${
+                            className={`text-xs px-1.5 py-0.5 rounded font-medium transition-colors ${
                               boldState === "bold"
-                                ? "bg-emerald-500/20 text-emerald-400 animate-pulse"
+                                ? "bg-emerald-500/20 text-emerald-400"
                                 : boldState === "mixed"
                                   ? "bg-amber-500/20 text-amber-400"
                                   : "bg-slate-900 text-slate-500"
                             }`}
                           >
                             {boldState === "bold"
-                              ? "ON"
+                              ? "On"
                               : boldState === "mixed"
-                                ? "MIXED"
-                                : "OFF"}
+                                ? "Mixed"
+                                : "Off"}
                           </span>
                         </button>
                       </div>
@@ -5569,6 +6067,44 @@
                             />
                           </div>
                         )}
+
+                      {/* Move buttons: nudge the selected part */}
+                      <div
+                        data-keep-focus="true"
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <div>
+                          <div className="text-sm font-medium text-slate-200">
+                            Move it
+                          </div>
+                          <div className="text-xs text-slate-400 mt-0.5">
+                            0.5 mm a click. Hold Shift for 0.1 mm.
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 grid-rows-3 gap-1 shrink-0">
+                          {[
+                            ["up", "Move up", "arrow-up", 0, -1, "col-start-2 row-start-1"],
+                            ["left", "Move left", "arrow-left", -1, 0, "col-start-1 row-start-2"],
+                            ["right", "Move right", "arrow-right", 1, 0, "col-start-3 row-start-2"],
+                            ["down", "Move down", "arrow-down", 0, 1, "col-start-2 row-start-3"],
+                          ].map(([k, label, icon, dx, dy, pos]) => (
+                            <button
+                              key={k}
+                              type="button"
+                              aria-label={label}
+                              title={label}
+                              disabled={showVerifyToast}
+                              onClick={(e) => {
+                                const s = e.shiftKey ? 0.1 : 0.5;
+                                nudgeField(dx * s, dy * s);
+                              }}
+                              className={`${pos} h-9 w-9 flex items-center justify-center rounded-md bg-slate-950 border border-slate-700 text-slate-200 hover:bg-slate-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition`}
+                            >
+                              <i data-lucide={icon} className="w-4 h-4"></i>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
                       {/* Basics: the settings used most often */}
                       <div className="grid grid-cols-2 gap-3 pt-2 select-none">
@@ -5608,21 +6144,32 @@
                           </label>
                         )}
 
-                        {basicPos.map((p) => (
-                          <LabeledNumber
-                            key={p.key}
-                            label={p.label}
-                            step={p.step}
-                            value={p.value}
-                            onChange={p.onChange}
-                            disabled={showVerifyToast}
-                          />
-                        ))}
+                        {activeFieldKey === "all" &&
+                          basicPos.map((p) => (
+                            <LabeledNumber
+                              key={p.key}
+                              label={p.label}
+                              step={p.step}
+                              value={p.value}
+                              onChange={p.onChange}
+                              disabled={showVerifyToast}
+                            />
+                          ))}
                       </div>
 
                       {/* Advanced Position and Dimension Calibration Grid */}
                       {activeFieldKey !== "all" && (
-                        <Collapsible title="Exact positions & spacing">
+                        <Collapsible title="Advanced">
+                          {basicPos.map((p) => (
+                            <LabeledNumber
+                              key={p.key}
+                              label={p.label}
+                              step={p.step}
+                              value={p.value}
+                              onChange={p.onChange}
+                              disabled={showVerifyToast}
+                            />
+                          ))}
                           {lineFieldKey ? (
                             <React.Fragment>
                               {(lineFieldKey === "amountWords"
@@ -5755,19 +6302,19 @@
                       <div className="border-t border-slate-800 pt-4 mt-auto space-y-4 shrink-0 select-none">
                         {/* Sub-Group 1: Direct Component Preset Overrides */}
                         <div className="space-y-2">
-                          <span className="block text-[10px] text-slate-400 font-mono uppercase tracking-wider">
-                            Preset Settings
+                          <span className="block text-sm font-medium text-slate-200">
+                            This preset
                           </span>
                           <div className="grid grid-cols-1 gap-2">
                             <button
                               onClick={resetToDefault}
-                              className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2.5 rounded-lg font-medium transition text-center cursor-pointer border border-slate-700/60 flex items-center justify-center gap-1.5"
+                              className="bg-slate-950 hover:bg-red-950/40 text-red-400 text-xs py-2.5 rounded-lg font-medium transition text-center cursor-pointer border border-red-900/40 flex items-center justify-center gap-1.5"
                             >
                               <i
                                 data-lucide="rotate-ccw"
                                 className="w-3.5 h-3.5"
                               ></i>
-                              <span>Reset Defaults</span>
+                              <span>Reset to defaults</span>
                             </button>
                             <button
                               onClick={handlePrintCalibration}
@@ -5794,8 +6341,8 @@
 
                         {/* Sub-Group 2: System Data Operations */}
                         <div className="space-y-2 bg-slate-900/40 p-3 rounded-xl border border-slate-800/60">
-                          <span className="block text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-2">
-                            Workspace Settings
+                          <span className="block text-sm font-medium text-slate-200 mb-2">
+                            Workspace
                           </span>
                           <div className="grid grid-cols-2 gap-2">
                             <button
@@ -5831,14 +6378,14 @@
                             <div className="pt-2 mt-2 border-t border-slate-800/80">
                               <button
                                 onClick={clearPrintHistory}
-                                className="w-full bg-red-950/20 hover:bg-red-950/40 border border-red-900/40 text-red-400 text-[10px] py-1.5 rounded-md transition text-center cursor-pointer font-mono tracking-wider flex items-center justify-center gap-1.5"
+                                className="w-full bg-red-950/20 hover:bg-red-950/40 border border-red-900/40 text-red-400 text-xs py-2 rounded-md transition text-center cursor-pointer font-medium flex items-center justify-center gap-1.5"
                               >
                                 <i
                                   data-lucide="trash-2"
                                   className="w-3.5 h-3.5"
                                 ></i>
                                 <span>
-                                  Delete Print Logs ({printHistory.length})
+                                  Delete print logs ({printHistory.length})
                                 </span>
                               </button>
                             </div>
@@ -5962,216 +6509,87 @@
                     onMouseUp={handleCanvasMouseUpOrLeave}
                     onMouseLeave={handleCanvasMouseUpOrLeave}
                   >
-                    {/* Info chip: bank and real cheque size (stays put while zooming and panning) */}
-                    <div className="absolute top-4 left-4 z-10 pointer-events-none select-none">
-                      <div className="flex items-center gap-2 bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1.5 text-[11px] tracking-wide text-slate-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400/80"></span>
-                        {fields.cheque && (
-                          <React.Fragment>
-                            <span className="font-mono text-slate-400">
-                              {fields.cheque.width} × {fields.cheque.height} mm
-                            </span>
-                          </React.Fragment>
-                        )}
-                        {window.desktop?.version && (
-                          <React.Fragment>
-                            <span className="text-slate-600">·</span>
-                            <span className="font-mono text-slate-500">
-                              v{window.desktop.version}
-                            </span>
-                          </React.Fragment>
-                        )}
-                      </div>
-                    </div>
 
-                    {/* Shortcuts button (bottom-left of the stage) */}
-                    <button
-                      type="button"
-                      disabled={showVerifyToast}
-                      title="Keyboard shortcuts (?)"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onMouseMove={(e) => e.stopPropagation()}
-                      onMouseUp={(e) => e.stopPropagation()}
-                      onClick={() => setShowShortcuts(true)}
-                      className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 bg-slate-950/70 border border-white/10 hover:border-white/25 rounded-full px-3 py-1.5 text-[11px] text-slate-300 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <span>⌨</span>
-                      <span>Shortcuts</span>
-                    </button>
-
-                    {/* Bank & Preset picker (top right of the stage) */}
+                    {/* Bottom bar: shortcuts and zoom (stays put while zooming and panning) */}
                     <div
-                      ref={pickerRef}
-                      className="absolute top-4 right-12 z-50 cursor-default select-none"
+                      className="absolute bottom-4 left-4 z-10 flex items-center gap-2 cursor-default"
                       onMouseDown={(e) => e.stopPropagation()}
                       onMouseMove={(e) => e.stopPropagation()}
                       onMouseUp={(e) => e.stopPropagation()}
-                      onWheel={(e) => e.stopPropagation()}
                     >
                       <button
                         type="button"
                         disabled={showVerifyToast}
-                        onClick={() => {
-                          setPickerOpen((o) => !o);
-                          setPickerQuery("");
-                          setNamingOpen(false);
-                        }}
-                        title="Bank & preset (Ctrl+K)"
-                        className="flex items-center gap-2.5 max-w-[340px] bg-slate-950/70 backdrop-blur-md border border-white/10 hover:border-white/25 rounded-full px-4 py-2.5 text-sm text-slate-200 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        title="Keyboard shortcuts (?)"
+                        onClick={() => setShowShortcuts(true)}
+                        className="h-9 flex items-center gap-2 bg-slate-950 border border-slate-700 hover:border-slate-500 rounded-md px-3 text-sm text-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        <span className="font-semibold text-slate-100 shrink-0">{BANK_SHORT[selectedBank]}</span>
-                        <span className="text-slate-600">·</span>
-                        <span className="truncate text-slate-300">{pickerCurrentLabel}</span>
-                        {presetEdited && (
-                          <span className="text-amber-400 shrink-0" title="Edited">•</span>
-                        )}
-                        <span className="text-slate-500 shrink-0">▾</span>
+                        <i data-lucide="keyboard" className="w-4 h-4"></i>
+                        <span>Shortcuts</span>
                       </button>
 
-                      {pickerOpen && (
-                        <div className="absolute right-0 top-full mt-2 w-80 max-h-[60vh] flex flex-col bg-slate-950/95 backdrop-blur-lg border border-slate-800 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden">
-                          <div className="p-2 border-b border-slate-800">
-                            <input
-                              autoFocus
-                              value={pickerQuery}
-                              onChange={(e) => setPickerQuery(e.target.value)}
-                              onKeyDown={onPickerKeyDown}
-                              placeholder="Search bank or preset…"
-                              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                            />
-                          </div>
-                          <div className="px-3 py-1 text-[10px] text-slate-500 border-b border-slate-800">
-                            ↑↓ move · Enter select · Esc close
-                          </div>
-                          <div
-                            ref={pickerListRef}
-                            className="custom-sidebar-scroll overflow-y-auto overscroll-contain py-1"
-                          >
-                            {pickerRecentsShown.length > 0 && (
-                              <div className="pb-1 mb-1 border-b border-slate-800">
-                                <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                                  Recent
-                                </div>
-                                {pickerRecentsShown.map((r, ri) => (
-                                  <button
-                                    key={`r-${r.bank}-${r.id || "default"}`}
-                                    data-pidx={ri}
-                                    onMouseEnter={() => setPickerIndex(ri)}
-                                    style={ri === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
-                                    type="button"
-                                    onClick={() => pickBankPreset(r.bank, r.id)}
-                                    className="w-full text-left px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800/80 cursor-pointer flex items-center gap-2"
-                                  >
-                                    <span className="font-medium text-slate-200 shrink-0">{BANK_SHORT[r.bank]}</span>
-                                    <span className="truncate text-slate-400">{r.label}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                            {pickerGroupsIdx.map((g) => (
-                              <div key={g.bank} className="pb-1">
-                                <div className="px-3 pt-1.5 pb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                                  <span>{BANK_LABELS[g.bank]}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (g.bank !== selectedBank) handleBankChange(g.bank);
-                                      setPickerOpen(false);
-                                      setPickerQuery("");
-                                      setShowPresetManager(true);
-                                    }}
-                                    className="normal-case tracking-normal text-[11px] font-normal text-emerald-400 hover:text-emerald-300 cursor-pointer"
-                                  >
-                                    Manage
-                                  </button>
-                                </div>
-                                {g.items.map((it) => {
-                                  const isCurrent =
-                                    g.bank === selectedBank &&
-                                    (it.id || "default") === (activePresetId || "default");
-                                  return (
-                                    <button
-                                      key={`${g.bank}-${it.id || "default"}`}
-                                      type="button"
-                                      data-pidx={it.idx}
-                                      onMouseEnter={() => setPickerIndex(it.idx)}
-                                      style={it.idx === pickerIndex ? { background: "var(--color-slate-800)" } : undefined}
-                                      onClick={() => pickBankPreset(g.bank, it.id)}
-                                      className={`w-full text-left pl-6 pr-3 py-1.5 text-xs hover:bg-slate-800/80 cursor-pointer flex items-center gap-2 ${isCurrent ? "text-sky-300 bg-slate-800/60" : "text-slate-300"}`}
-                                    >
-                                      <span className="truncate">{it.label}</span>
-                                      {it.builtin && (
-                                        <span className="ml-auto shrink-0 text-[10px] text-slate-500">built-in</span>
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ))}
-                            {pickerGroups.length === 0 && (
-                              <div className="px-3 py-4 text-xs text-slate-500">No matches</div>
-                            )}
-                          </div>
-                          <div className="border-t border-slate-800 p-2">
-                            {namingOpen ? (
-                              <div className="flex gap-2">
-                                <input
-                                  autoFocus
-                                  value={newPresetName}
-                                  onChange={(e) => setNewPresetName(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      saveAsNewPreset(newPresetName);
-                                      setNewPresetName("");
-                                      setNamingOpen(false);
-                                      setPickerOpen(false);
-                                      setPickerQuery("");
-                                    }
-                                  }}
-                                  placeholder={`Name for new ${BANK_SHORT[selectedBank]} preset`}
-                                  className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    saveAsNewPreset(newPresetName);
-                                    setNewPresetName("");
-                                    setNamingOpen(false);
-                                    setPickerOpen(false);
-                                    setPickerQuery("");
-                                  }}
-                                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 rounded-lg font-medium cursor-pointer"
-                                >
-                                  Save
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-2 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    updateActivePreset();
-                                    setPickerOpen(false);
-                                    setPickerQuery("");
-                                  }}
-                                  disabled={!activePresetId || activePreset?.builtin || !presetEdited}
-                                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs py-2 rounded-lg font-medium transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                                >
-                                  Update preset
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setNamingOpen(true)}
-                                  title={`Saves into ${BANK_LABELS[selectedBank]}`}
-                                  className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-lg font-medium transition border border-slate-700 cursor-pointer"
-                                >
-                                  Save as new
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
+                      <div
+                        className="h-9 flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-md px-1"
+                        title="Click and drag empty space to pan"
+                      >
+                        <button
+                          type="button"
+                          aria-label="Zoom out"
+                          disabled={showVerifyToast || zoomFactor <= 0.8}
+                          onClick={() =>
+                            setZoomFactor((z) =>
+                              Math.max(0.8, Math.round((z - 0.1) * 100) / 100),
+                            )
+                          }
+                          className="h-7 w-7 flex items-center justify-center rounded text-slate-300 hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <i data-lucide="minus" className="w-4 h-4"></i>
+                        </button>
+                        <input
+                          type="range"
+                          min="0.8"
+                          max="2.0"
+                          step="0.05"
+                          value={zoomFactor}
+                          aria-label="Zoom"
+                          disabled={showVerifyToast}
+                          onChange={(e) =>
+                            setZoomFactor(parseFloat(e.target.value))
+                          }
+                          className="w-28 accent-blue-500 cursor-pointer"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Zoom in"
+                          disabled={showVerifyToast || zoomFactor >= 2.0}
+                          onClick={() =>
+                            setZoomFactor((z) =>
+                              Math.min(2.0, Math.round((z + 0.1) * 100) / 100),
+                            )
+                          }
+                          className="h-7 w-7 flex items-center justify-center rounded text-slate-300 hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <i data-lucide="plus" className="w-4 h-4"></i>
+                        </button>
+                        <span className="w-12 text-center text-sm tabular-nums text-slate-300">
+                          {Math.round(zoomFactor * 100)}%
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Reset zoom and position"
+                          title="Reset zoom and position"
+                          onClick={resetCanvasView}
+                          disabled={
+                            showVerifyToast ||
+                            (zoomFactor === DEFAULT_ZOOM_FACTOR &&
+                              panOffset.x === 0 &&
+                              panOffset.y === 0)
+                          }
+                          className="h-7 w-7 flex items-center justify-center rounded text-slate-300 hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <i data-lucide="rotate-ccw" className="w-4 h-4"></i>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="w-full flex flex-col items-center gap-4 py-4">
@@ -6276,101 +6694,6 @@
               </div>
             </div>
 
-            {/* FLOATING HOVER INTERACTIVE MAGNIFICATION CONSOLE - COMPACT HITBOX LOCK */}
-            {!showVerifyToast && (
-              /* The parent container width is now strictly locked to the icon width (w-8) to prevent accidental hover triggers */
-              <div className={`fixed right-0 top-1/3 z-40 w-8 py-3 group no-print select-none ${pickerOpen ? "pointer-events-none" : "pointer-events-auto"}`}>
-                {/* Visual Icon Tab - Acts as the exclusive mouse entry anchor window */}
-                <div className="w-8 h-12 bg-slate-950 border-y border-l border-slate-800 hover:border-slate-700 text-slate-300 rounded-l-xl flex items-center justify-center transition-all shadow-[0_4px_20px_rgba(0,0,0,0.5)] cursor-pointer group-hover:text-blue-400 group-hover:border-blue-500/50">
-                  <i data-lucide="search" className="w-4 h-4"></i>
-                </div>
-
-                {/* Pop-out Controller Deck Box - Shifted outside the baseline container using an absolute left offset */}
-                <div
-                  className="absolute right-11 top-3 w-72 bg-slate-950/95 border border-slate-800 rounded-2xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.6)] space-y-4 opacity-0 pointer-events-none scale-95 origin-right transition-all duration-200 translate-x-4 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:scale-100 group-hover:translate-x-0 backdrop-blur-lg select-none
-                    after:content-[''] after:absolute after:-right-5 after:top-0 after:w-5 after:h-full after:bg-transparent"
-                >
-                  {/* Title Header with Enhanced Typography Scale */}
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-semibold text-slate-300 uppercase tracking-widest flex items-center gap-2">
-                      <i
-                        data-lucide="maximize-2"
-                        className="w-3.5 h-3.5 text-emerald-400"
-                      ></i>
-                      Workspace Zoom
-                    </span>
-                    <span className="text-emerald-400 font-bold font-mono text-sm bg-emerald-950/50 px-2.5 py-0.5 rounded-lg border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.05)]">
-                      {Math.round(zoomFactor * 100)}%
-                    </span>
-                  </div>
-
-                  {/* Range Slider Track Setup with Upgraded Contrast Indicators */}
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center space-x-3">
-                      <span className="text-xs font-semibold text-slate-500 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
-                        0.8x
-                      </span>
-                      <input
-                        type="range"
-                        min="0.8"
-                        max="2.0"
-                        step="0.05"
-                        value={zoomFactor}
-                        onChange={(e) =>
-                          setZoomFactor(parseFloat(e.target.value))
-                        }
-                        onMouseDown={(e) =>
-                          e.stopPropagation()
-                        } /* Prevents workspace dragging conflict */
-                        className="w-full h-2 bg-slate-900 border border-slate-800 rounded-full appearance-none cursor-pointer accent-emerald-500 focus:outline-none transition-all duration-150 hover:bg-slate-800"
-                      />
-                      <span className="text-xs font-semibold text-slate-500 font-mono bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
-                        2.0x
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Modern, Clean Operational Helper Box */}
-                  <div className="text-[11px] text-slate-400 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/80 flex items-center gap-2 max-w-full overflow-hidden select-none">
-                    {/* Sleek Lucide Vector Vector Help Icon Upgrade */}
-                    <i
-                      data-lucide="help-circle"
-                      className="w-3.5 h-3.5 text-emerald-400 shrink-0"
-                    ></i>
-
-                    {/* Single-Line Safe Typography Constraint Wrapper */}
-                    <span
-                      className="whitespace-nowrap overflow-hidden text-ellipsis flex-1 pr-1"
-                      title="Click & drag empty space to pan layout sheet."
-                    >
-                      Click & drag on empty space to pan
-                    </span>
-                  </div>
-
-                  {/* Action Controller Buttons Row - Micro-interaction upgrade */}
-                  <div className="flex justify-end pt-1 border-t border-slate-900">
-                    <button
-                      type="button"
-                      onClick={resetCanvasView}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      disabled={
-                        zoomFactor === DEFAULT_ZOOM_FACTOR &&
-                        panOffset.x === 0 &&
-                        panOffset.y === 0
-                      }
-                      className="text-xs font-medium text-slate-400 hover:text-slate-100 disabled:opacity-20 disabled:pointer-events-none flex items-center gap-1.5 transition-colors cursor-pointer group/btn"
-                    >
-                      <i
-                        data-lucide="rotate-ccw"
-                        className="w-3.5 h-3.5 transition-transform group-hover/btn:-rotate-45"
-                      ></i>
-                      <span>Reset Zoom</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* HIGH-FIDELITY INTERACTIVE AUTHENTICATION PORTAL MODAL OVERLAY */}
             {isDashboardLocked && (
               <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 backdrop-blur-xl no-print select-none animate-fade-in">
@@ -6387,12 +6710,12 @@
                       <h2 className="text-base font-bold tracking-tight text-slate-100">
                         {isFirstTimeSetup
                           ? "Set a Password to Secure Your Logs"
-                          : "Enter Password to Unlock Logs"}
+                          : "Enter Your Old Password (One-Time)"}
                       </h2>
                       <p className="text-xs text-slate-400 mt-0.5">
                         {isFirstTimeSetup
                           ? "Configure local security settings for this machine."
-                          : "Input security credentials to access transaction data."}
+                          : "Logs are now protected by Windows. Enter the old password once to move them over."}
                       </p>
                     </div>
                   </div>
@@ -6421,7 +6744,7 @@
                       <label className="text-[11px] font-mono text-slate-400 uppercase tracking-wider block">
                         {isFirstTimeSetup
                           ? "Create Master Password"
-                          : "Password Verification Key"}
+                          : "Old Password"}
                       </label>
                       <div className="relative flex items-center justify-end">
                         <input
@@ -6431,7 +6754,7 @@
                           placeholder={
                             isFirstTimeSetup
                               ? "Create password (Min 4 characters)"
-                              : "Enter your password"
+                              : "Enter your old password"
                           }
                           className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl p-2.5 pr-10 text-sm text-slate-200 font-mono tracking-widest focus:outline-none transition-colors placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-600"
                           autoFocus
@@ -6473,7 +6796,7 @@
                             className="w-3.5 h-3.5 text-amber-500"
                           ></i>
                           <span>
-                            Proceed with a New Password (Archive Old Logs)
+                            Forgot Password (Archive Old Logs)
                           </span>
                         </button>
                       )}
